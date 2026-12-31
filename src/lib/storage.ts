@@ -49,6 +49,9 @@ export const STORAGE_KEYS = {
   moneyDebts: "dayflow:money-debts",
   moneyDebtRepayments: "dayflow:money-debt-repayments",
   moneyPreferences: "dayflow:money-preferences",
+  familyMembers: "dayflow:family-members",
+  familyEvents: "dayflow:family-events",
+  familyPreferences: "dayflow:family-preferences",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

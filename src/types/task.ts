@@ -76,6 +76,12 @@ export interface DayTask {
   goalId?: string | null;
   /** Optional link to the habit that generated this planner activity (Phase 8). */
   habitId?: string | null;
+  /** Phase 11: family member responsible for this household task, if any. */
+  assigneeMemberId?: string | null;
+  /** Phase 11: household responsibility category id, if any. */
+  householdCategory?: string | null;
+  /** Phase 11: recurrence for household tasks ("daily"|"weekly"|"monthly"|"yearly"), if any. */
+  householdRecurrence?: string | null;
   /**
    * Preferred duration for flexible work. The scheduler keeps the full
    * duration even when the task's placeholder times are arbitrary.

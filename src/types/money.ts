@@ -7,6 +7,8 @@ export interface MoneyTransaction {
   notes: string; tags: string[];
   recurringId: string | null; occurrenceDate: string | null;
   savingsGoalId: string | null; goalId: string | null; debtId: string | null;
+  /** Phase 11: family member who paid / this expense belongs to a household budget. */
+  familyMemberId?: string | null;
   createdAt: string; updatedAt: string;
 }
 export interface MoneyBudget {

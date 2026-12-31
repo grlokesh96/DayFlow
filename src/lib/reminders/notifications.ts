@@ -65,9 +65,16 @@ export function showBrowserNotification(input: {
   }
 }
 export function openReminderTarget(input: {
-  kind?: "task" | "event" | "goal" | "habit" | "health" | "money";
+  kind?: "task" | "event" | "goal" | "habit" | "health" | "money" | "family";
   taskId: string;
 }): void {
+  if (input.kind === "family") {
+    if (typeof window === "undefined") return;
+    if (window.location.pathname === "/family") { window.focus(); return; }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/family?tab=reminders";
+    return;
+  }
   if (input.kind === "money") {
     if (typeof window === "undefined") return;
     if (window.location.pathname === "/money") { window.focus(); return; }
