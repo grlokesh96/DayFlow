@@ -8,6 +8,9 @@ import type {
   UnscheduledTaskPlan,
 } from "../../types/scheduling";
 import type { DayTask as TaskRecord } from "../../types/task";
+import type { CalendarEvent } from "../../types/calendar";
+import { occurrencesOnDate } from "../calendar/recurrence";
+import { occurrenceMinutesOnDate } from "../calendar/dates";
 import {
   formatDurationMinutes,
   formatTime,
@@ -74,6 +77,7 @@ export function proposeRunningLateAdjustment(
   tasks: TaskRecord[],
   request: DelayRequest,
   preferences: SchedulingPreferences,
+  calendarEvents: CalendarEvent[] = [],
 ): DelayAdjustmentResult {
   const dateKey = request.dateKey;
   const delayMinutes = Math.max(0, Math.round(request.delayMinutes));
@@ -115,6 +119,10 @@ export function proposeRunningLateAdjustment(
     start: timeToMinutes(task.startTime),
     end: timeToMinutes(task.endTime),
   }));
+  for (const occurrence of occurrencesOnDate(calendarEvents, dateKey)) {
+    const minutes = occurrenceMinutesOnDate(occurrence, dateKey);
+    busy.push({ start: minutes.start, end: minutes.end });
+  }
   const placed: TimeInterval[] = [];
   const breakBlocks: ScheduleBlock[] = [];
   const proposedById = new Map<string, TaskRecord>();

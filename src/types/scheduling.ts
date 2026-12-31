@@ -1,3 +1,4 @@
+import type { CalendarEvent } from "./calendar";
 import type {
   DaySectionId,
   DayTask,
@@ -208,6 +209,8 @@ export interface SchedulingInput {
   nowMinutes?: number | null;
   /** Ids of not-yet-persisted tasks parsed from the Plan My Day quick entry. */
   draftTaskIds?: string[];
+  /** Fixed calendar appointments that must be respected during planning. */
+  calendarEvents?: CalendarEvent[];
 }
 
 export type ScheduleBlockKind =

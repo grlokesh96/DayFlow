@@ -23,6 +23,11 @@ export const STORAGE_KEYS = {
   focusPreferences: "dayflow:focus-preferences",
   focusSessions: "dayflow:focus-sessions",
   focusTimer: "dayflow:focus-timer",
+  calendarEvents: "dayflow:calendar-events",
+  calendarCategories: "dayflow:calendar-categories",
+  calendarUi: "dayflow:calendar-ui",
+  monthlyGoals: "dayflow:monthly-goals",
+  monthlyReviews: "dayflow:monthly-reviews",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

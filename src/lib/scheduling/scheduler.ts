@@ -46,6 +46,8 @@ import {
   sortByStart,
   type RankedTask,
 } from "./prioritization";
+import { occurrencesOnDate } from "../calendar/recurrence";
+import { occurrenceMinutesOnDate } from "../calendar/dates";
 import {
   durationOf,
   interval,
@@ -361,6 +363,7 @@ export function planDay(rawInput: SchedulingInput): SchedulingResult {
     dateKey,
     preferences,
     input.nowMinutes,
+    input.calendarEvents ?? [],
   );
   const lunch = lunchInterval(preferences);
 
@@ -392,6 +395,25 @@ export function planDay(rawInput: SchedulingInput): SchedulingResult {
     const end = timeToMinutes(task.endTime);
     const value = interval(start, end);
     if (value) fixedIntervals.push(value);
+  }
+  const calendarEvents = input.calendarEvents ?? [];
+  const eventBlocks: ScheduleBlock[] = [];
+  for (const occurrence of occurrencesOnDate(calendarEvents, dateKey)) {
+    const minutes = occurrenceMinutesOnDate(occurrence, dateKey);
+    fixedIntervals.push({ start: minutes.start, end: minutes.end });
+    eventBlocks.push({
+      id: `event:${occurrence.id}`,
+      kind: "fixed-task",
+      title: occurrence.title,
+      start: minutes.start,
+      end: minutes.end,
+      startTime: minutesToTime(minutes.start),
+      endTime: minutesToTime(minutes.end),
+      category: occurrence.category,
+      reason: occurrence.isRecurring
+        ? "Recurring calendar appointment — reserved and never moved."
+        : "Fixed calendar appointment — reserved and never moved.",
+    });
   }
   const reserved = mergeIntervals(fixedIntervals);
   const planningWindows = subtractFromWindows(windows, reserved);
@@ -449,6 +471,9 @@ export function planDay(rawInput: SchedulingInput): SchedulingResult {
       preferredTime: task.preferredTime ?? null,
     });
   }
+
+  // Calendar appointments are fixed commitments in the proposed schedule.
+  blocks.push(...eventBlocks);
 
   // Lunch is protected availability, shown in the review timeline.
   if (

@@ -25,6 +25,7 @@ import type {
   SchedulingPreferences,
 } from "@/types/scheduling";
 import type { DayTask } from "@/types/task";
+import type { CalendarEvent } from "@/types/calendar";
 import { SchedulePreviewModal } from "./schedule-preview-modal";
 
 const DELAY_OPTIONS = [15, 30, 45, 60];
@@ -36,6 +37,7 @@ export function RunningLateModal({
   nowMinutes,
   tasks,
   preferences,
+  calendarEvents = [],
   onClose,
   onApplied,
   onCarryoverRequested,
@@ -46,6 +48,7 @@ export function RunningLateModal({
   nowMinutes: number | null;
   tasks: DayTask[];
   preferences: SchedulingPreferences;
+  calendarEvents?: CalendarEvent[];
   onClose: () => void;
   onApplied: (message: string) => void;
   onCarryoverRequested: (
@@ -107,6 +110,7 @@ export function RunningLateModal({
             (isToday ? null : timeToMinutes(preferences.dayStart)),
         },
         preferences,
+        calendarEvents,
       ),
     );
   };

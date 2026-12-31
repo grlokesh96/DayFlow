@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { TONE_BLOCK_CLASSES, getCategory } from "@/config/tasks";
 import { useCategories } from "@/hooks/use-categories";
+import { useCalendarEvents } from "@/lib/calendar/events-store";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import { addTasks, applyTaskSchedules } from "@/hooks/use-tasks";
 import {
@@ -81,6 +82,7 @@ export function PlanMyDayModal({
   const reduceMotion = useReducedMotion();
   const [preferences] = useSchedulingPreferences();
   const [categories] = useCategories();
+  const calendarEvents = useCalendarEvents();
   const [quickText, setQuickText] = useState("");
   const [result, setResult] = useState<SchedulingResult | null>(null);
   const [drafts, setDrafts] = useState<NewTaskInput[]>([]);
@@ -128,6 +130,7 @@ export function PlanMyDayModal({
       preferences,
       nowMinutes,
       draftTaskIds: ids,
+      calendarEvents,
     });
     setDrafts(batch.drafts);
     setDraftIds(ids);

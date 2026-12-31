@@ -52,6 +52,8 @@ import {
 } from "@/lib/task-utils";
 import { PlanMyDayModal } from "@/components/scheduling/plan-my-day-modal";
 import { ReminderFocusPanel } from "@/components/reminders/reminder-focus-panel";
+import { CalendarDashboardPanel } from "@/components/calendar/calendar-dashboard-panel";
+import { useCalendarEvents } from "@/lib/calendar/events-store";
 import { RescheduleTaskModal } from "@/components/scheduling/reschedule-task-modal";
 import { RunningLateModal } from "@/components/scheduling/running-late-modal";
 import { CarryoverDialog } from "@/components/scheduling/carryover-dialog";
@@ -100,6 +102,7 @@ export function TodayDashboard() {
   const reduceMotion = useReducedMotion();
   const now = useNow();
   const tasks = useTasks();
+  const calendarEvents = useCalendarEvents();
   const [profile] = useLocalStorage<UserProfile>(STORAGE_KEYS.profile, DEFAULT_PROFILE);
   const [schedulingPreferences] = useSchedulingPreferences();
 
@@ -154,9 +157,17 @@ export function TodayDashboard() {
             selectedDateKey,
             schedulingPreferences,
             isToday ? nowMinutes : null,
+            calendarEvents,
           )
         : null,
-    [tasks, selectedDateKey, schedulingPreferences, isToday, nowMinutes],
+    [
+      tasks,
+      selectedDateKey,
+      schedulingPreferences,
+      isToday,
+      nowMinutes,
+      calendarEvents,
+    ],
   );
   const overdueIds = useMemo(() => {
     const ids = new Set<string>();
@@ -256,6 +267,7 @@ export function TodayDashboard() {
           confirmedFixedMove: true,
         },
         schedulingPreferences,
+        calendarEvents,
       ),
     );
   };
@@ -454,6 +466,8 @@ export function TodayDashboard() {
 
       <ReminderFocusPanel />
 
+      <CalendarDashboardPanel />
+
       {carryoverCandidates.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-clay/30 bg-clay-soft/45 px-5 py-4">
           <TimerReset className="size-5 shrink-0 text-clay" aria-hidden />
@@ -534,6 +548,7 @@ export function TodayDashboard() {
         nowMinutes={isToday ? nowMinutes : null}
         tasks={tasks}
         preferences={schedulingPreferences}
+        calendarEvents={calendarEvents}
         onApplied={(message) => setToast(message)}
         onCarryoverRequested={handleCarryoverRequested}
       />
@@ -591,6 +606,7 @@ export function TodayDashboard() {
         task={rescheduleTask}
         tasks={tasks}
         preferences={schedulingPreferences}
+        calendarEvents={calendarEvents}
         onClose={() => setRescheduleTaskId(null)}
         onApplied={(message) => setToast(message)}
       />
@@ -604,6 +620,7 @@ export function TodayDashboard() {
           carryoverState?.reason ?? "Carry over unfinished activities."
         }
         preferences={schedulingPreferences}
+        calendarEvents={calendarEvents}
         onClose={() => {
           setCarryoverState(null);
           setPendingDelay(null);

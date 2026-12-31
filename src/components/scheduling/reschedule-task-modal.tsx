@@ -31,6 +31,7 @@ import type {
   TaskMoveProposal,
 } from "@/types/scheduling";
 import type { DayTask } from "@/types/task";
+import type { CalendarEvent } from "@/types/calendar";
 import { SchedulePreviewModal } from "./schedule-preview-modal";
 
 export function RescheduleTaskModal({
@@ -38,6 +39,7 @@ export function RescheduleTaskModal({
   task,
   tasks,
   preferences,
+  calendarEvents = [],
   onClose,
   onApplied,
 }: {
@@ -45,6 +47,7 @@ export function RescheduleTaskModal({
   task: DayTask | null;
   tasks: DayTask[];
   preferences: SchedulingPreferences;
+  calendarEvents?: CalendarEvent[];
   onClose: () => void;
   onApplied: (message: string) => void;
 }) {
@@ -96,6 +99,7 @@ export function RescheduleTaskModal({
         confirmedFixedMove: true,
       },
       preferences,
+      calendarEvents,
     );
   };
 

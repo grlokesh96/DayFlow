@@ -5,7 +5,7 @@ import { Bell, Check, ExternalLink, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useReminderEngine } from "@/hooks/use-reminder-engine";
-import { openTaskFromNotification } from "@/lib/reminders/notifications";
+import { openReminderTarget } from "@/lib/reminders/notifications";
 import { setTaskStatus } from "@/hooks/use-tasks";
 import { formatTime } from "@/lib/task-utils";
 import { priorityById } from "@/config/tasks";
@@ -53,6 +53,7 @@ export function ReminderCenter() {
                 </p>
                 <p className="mt-0.5 text-xs text-foreground-muted">
                   {reminder.taskDate} · {formatTime(reminder.taskStartTime)}–{formatTime(reminder.taskEndTime)}
+                {reminder.kind === "event" ? " · Calendar event" : ""}
                   {reminder.isOverdue ? " · still open" : ""}
                 </p>
               </div>
@@ -82,7 +83,10 @@ export function ReminderCenter() {
                 variant="primary"
                 size="sm"
                 onClick={() => {
-                  openTaskFromNotification(reminder.taskId);
+                  openReminderTarget({
+                    kind: reminder.kind,
+                    taskId: reminder.taskId,
+                  });
                   clear(reminder.key);
                 }}
               >

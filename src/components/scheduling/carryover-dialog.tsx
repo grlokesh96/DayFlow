@@ -28,6 +28,7 @@ import {
 } from "@/lib/task-utils";
 import type { SchedulingPreferences } from "@/types/scheduling";
 import type { DayTask } from "@/types/task";
+import type { CalendarEvent } from "@/types/calendar";
 
 export function CarryoverDialog({
   open,
@@ -36,6 +37,7 @@ export function CarryoverDialog({
   taskIds,
   reason,
   preferences,
+  calendarEvents = [],
   onClose,
   onApplied,
 }: {
@@ -45,6 +47,7 @@ export function CarryoverDialog({
   taskIds: string[];
   reason: string;
   preferences: SchedulingPreferences;
+  calendarEvents?: CalendarEvent[];
   onClose: () => void;
   onApplied: (message: string) => void;
 }) {
@@ -68,8 +71,8 @@ export function CarryoverDialog({
     [taskIds, sourceDate, targetDate, reason, acknowledgeDeadline],
   );
   const preview = useMemo(
-    () => previewCarryover(tasks, options, preferences),
-    [tasks, options, preferences],
+    () => previewCarryover(tasks, options, preferences, calendarEvents),
+    [tasks, options, preferences, calendarEvents],
   );
   const deadlineWarnings = carryoverDeadlineCount(preview);
 

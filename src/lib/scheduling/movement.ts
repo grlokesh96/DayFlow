@@ -6,6 +6,7 @@ import type {
   UnscheduledTaskPlan,
 } from "../../types/scheduling";
 import type { DayTask } from "../../types/task";
+import type { CalendarEvent } from "../../types/calendar";
 import {
   addDaysToKey,
   formatDurationMinutes,
@@ -72,6 +73,7 @@ export function proposeTaskMove(
   tasks: DayTask[],
   request: TaskMoveRequest,
   preferences: SchedulingPreferences,
+  calendarEvents: CalendarEvent[] = [],
 ): TaskMoveProposal {
   const originalTask = tasks.find((task) => task.id === request.taskId);
   const empty: TaskMoveProposal = {
@@ -176,6 +178,7 @@ export function proposeTaskMove(
     targetDateKey,
     preferences,
     null,
+    calendarEvents,
   );
 
   if (isValidDateKey(targetDateKey)) {
@@ -318,6 +321,7 @@ export function proposeTaskMove(
       tasks: planningTasks,
       preferences,
       nowMinutes: null,
+      calendarEvents,
     });
     const scheduledById = new Map(
       reflow.scheduled.map((item) => [item.taskId, item]),
