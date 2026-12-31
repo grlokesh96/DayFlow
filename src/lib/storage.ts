@@ -1,0 +1,100 @@
+/**
+ * Offline-first local persistence.
+ *
+ * All browser storage in DayFlow goes through this module so components
+ * never touch `localStorage` directly. Values are JSON-encoded, reads are
+ * SSR-safe, and failures (private mode, quota, corrupt data) fall back
+ * silently instead of crashing the UI.
+ */
+
+export const STORAGE_KEYS = {
+  theme: "dayflow:theme",
+  sidebarCollapsed: "dayflow:sidebar-collapsed",
+  profile: "dayflow:profile",
+} as const;
+
+export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
+
+/** Dispatched (same-tab) whenever a DayFlow key changes through this module. */
+export const STORAGE_CHANGE_EVENT = "dayflow:storage-change";
+
+function notify(key: StorageKey) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(STORAGE_CHANGE_EVENT, { detail: key }));
+}
+
+const PREFIX = "dayflow:";
+
+function isStorageKey(key: string): key is StorageKey {
+  return Object.values(STORAGE_KEYS).includes(key as StorageKey);
+}
+
+export const storage = {
+  get<T>(key: StorageKey, fallback: T): T {
+    if (typeof window === "undefined") return fallback;
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw === null) return fallback;
+      return JSON.parse(raw) as T;
+    } catch {
+      return fallback;
+    }
+  },
+
+  set<T>(key: StorageKey, value: T): void {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // Storage unavailable (private mode / quota) — the app keeps working in-memory.
+    }
+    notify(key);
+  },
+
+  /** Subscribe to changes of one key (same-tab writes and other tabs). */
+  subscribe(key: StorageKey, callback: () => void): () => void {
+    if (typeof window === "undefined") return () => {};
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) callback();
+    };
+    const onChange = (event: Event) => {
+      if ((event as CustomEvent<StorageKey>).detail === key) callback();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener(STORAGE_CHANGE_EVENT, onChange);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener(STORAGE_CHANGE_EVENT, onChange);
+    };
+  },
+
+  remove(key: StorageKey): void {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // See above.
+    }
+    notify(key);
+  },
+
+  /** Remove every DayFlow key, leaving other apps' storage untouched. */
+  clearAll(): void {
+    if (typeof window === "undefined") return;
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const key = window.localStorage.key(i);
+        if (key && key.startsWith(PREFIX)) keys.push(key);
+      }
+      keys.forEach((key) => window.localStorage.removeItem(key));
+      Object.values(STORAGE_KEYS).forEach(notify);
+    } catch {
+      // See above.
+    }
+  },
+
+  isKnownKey(key: string): key is StorageKey {
+    return isStorageKey(key);
+  },
+};

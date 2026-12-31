@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  DayFlow design tokens — premium paper-art system.
+  Brief-pinned palette: warm off-white paper (light) / deep charcoal (dark),
+  muted pastel accents. Typography is deliberate (Fraunces display serif
+  paired with DM Sans), not a default stack.
+*/
+:root {
+  --background: #f6f1e7;
+  --surface: #fffdf7;
+  --surface-raised: #fffefa;
+  --surface-muted: #efe6d4;
+  --foreground: #26231e;
+  --foreground-muted: #6c6656;
+  --border: #e3d8c3;
+  --border-strong: #c9b995;
+  --accent: #5f7355;
+  --accent-foreground: #fffdf7;
+  --accent-soft: #e3ead7;
+  --sky: #56748c;
+  --sky-soft: #dde8ee;
+  --butter: #96741f;
+  --butter-soft: #f4e7c3;
+  --lilac: #6f5f9d;
+  --lilac-soft: #e7e1f3;
+  --clay: #a85a40;
+  --clay-soft: #f6dfd3;
+  --rose: #9c5468;
+  --rose-soft: #f3dfe4;
+  --danger: #ae3d31;
+  --danger-soft: #f8e0da;
+  --ring: #7d9070;
+  --shadow-paper: 0 1px 2px rgb(38 35 30 / 0.06), 0 10px 28px -14px rgb(38 35 30 / 0.22);
+  --shadow-lifted: 0 2px 4px rgb(38 35 30 / 0.08), 0 20px 44px -16px rgb(38 35 30 / 0.3);
+  color-scheme: light;
+}
+
+.dark {
+  --background: #161410;
+  --surface: #211e19;
+  --surface-raised: #2a2620;
+  --surface-muted: #2e2a23;
+  --foreground: #f0ead9;
+  --foreground-muted: #bdb49e;
+  --border: #3a352b;
+  --border-strong: #5a5140;
+  --accent: #abc39c;
+  --accent-foreground: #1d2a18;
+  --accent-soft: #2c3a26;
+  --sky: #a3c2d8;
+  --sky-soft: #263845;
+  --butter: #e3c87e;
+  --butter-soft: #453a1e;
+  --lilac: #c2b3e8;
+  --lilac-soft: #372e52;
+  --clay: #eda07f;
+  --clay-soft: #4a2c20;
+  --rose: #e5a3b4;
+  --rose-soft: #472931;
+  --danger: #ff9d8f;
+  --danger-soft: #4a2620;
+  --ring: #abc39c;
+  --shadow-paper: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px -14px rgb(0 0 0 / 0.55);
+  --shadow-lifted: 0 2px 4px rgb(0 0 0 / 0.4), 0 20px 44px -16px rgb(0 0 0 / 0.65);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-sky: var(--sky);
+  --color-sky-soft: var(--sky-soft);
+  --color-butter: var(--butter);
+  --color-butter-soft: var(--butter-soft);
+  --color-lilac: var(--lilac);
+  --color-lilac-soft: var(--lilac-soft);
+  --color-clay: var(--clay);
+  --color-clay-soft: var(--clay-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display-face);
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+
+  --shadow-paper: var(--shadow-paper);
+  --shadow-lifted: var(--shadow-lifted);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Layered paper edge: a quiet stack offset behind elevated surfaces. */
+.paper-stack {
+  box-shadow:
+    var(--shadow-paper),
+    5px 5px 0 0 var(--surface-muted),
+    5px 5px 0 1px var(--border);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
