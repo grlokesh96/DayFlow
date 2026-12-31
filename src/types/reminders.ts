@@ -31,6 +31,8 @@ export interface NotificationPreferences {
 export interface ReminderMoment {
   /** Stable deduplication key for this task, reminder and scheduled time. */
   key: string;
+  /** "event" for calendar-event reminders; defaults to "task". */
+  kind?: "task" | "event";
   taskId: string;
   taskTitle: string;
   reminderId: string;

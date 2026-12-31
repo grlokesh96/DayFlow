@@ -30,6 +30,7 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useNow } from "@/hooks/use-now";
 import { useRouter } from "next/navigation";
 import { useFocusTimer } from "@/components/focus/focus-timer-provider";
+import { useCalendarEvents } from "@/lib/calendar/events-store";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import {
   addTask,
@@ -102,6 +103,7 @@ export function TasksPage() {
   const [deleteTarget, setDeleteTarget] = useState<DayTask | null>(null);
   const [schedulingPreferences] = useSchedulingPreferences();
   const { startFocus } = useFocusTimer();
+  const calendarEvents = useCalendarEvents();
   const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
 
@@ -515,6 +517,7 @@ export function TasksPage() {
         }
         tasks={tasks}
         preferences={schedulingPreferences}
+        calendarEvents={calendarEvents}
         onClose={() => setRescheduleTaskId(null)}
         onApplied={(message) => setToast(message)}
       />

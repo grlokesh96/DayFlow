@@ -64,3 +64,23 @@ export function showBrowserNotification(input: {
     return false;
   }
 }
+export function openReminderTarget(input: {
+  kind?: "task" | "event";
+  taskId: string;
+}): void {
+  if (input.kind === "event") {
+    if (typeof window === "undefined") return;
+    const url = `/calendar?event=${encodeURIComponent(input.taskId)}`;
+    if (window.location.pathname === "/calendar") {
+      window.dispatchEvent(
+        new CustomEvent("dayflow:open-event", { detail: input.taskId }),
+      );
+      window.focus();
+      return;
+    }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = url;
+    return;
+  }
+  openTaskFromNotification(input.taskId);
+}

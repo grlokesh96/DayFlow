@@ -1,3 +1,4 @@
+import { expandEvents as expandCalendarEvents } from "../calendar/recurrence";
 import type { DayTask, TaskReminder } from "../../types/task";
 import type {
   NotificationPreferences,
@@ -271,3 +272,124 @@ export function to24Hour(date: Date): string {
 }
 
 export { DEFAULT_GRACE_MS };
+/**
+ * Calendar-event reminder moments. These use the same preference model as
+ * task reminders but keep events and tasks as separate data.
+ */
+export function computeEventReminderMoments(
+  events: import("../../types/calendar").CalendarEvent[],
+  preferences: NotificationPreferences,
+): ReminderMoment[] {
+  if (!preferences.remindersEnabled) return [];
+  const moments: ReminderMoment[] = [];
+  const seen = new Set<string>();
+  const now = new Date();
+  const horizonStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const horizonEndDate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + 8,
+    12,
+  );
+  const horizonEnd = `${horizonEndDate.getFullYear()}-${String(horizonEndDate.getMonth() + 1).padStart(2, "0")}-${String(horizonEndDate.getDate()).padStart(2, "0")}`;
+  const occurrences = expandCalendarEvents(events, horizonStart, horizonEnd);
+  for (const event of occurrences) {
+    const reminders = event.reminders ?? [];
+    for (const reminder of reminders) {
+      if (!reminder.enabled) continue;
+      const [year, month, day] = event.startDate.split("-").map(Number);
+      const [hour, minute] = event.startTime.split(":").map(Number);
+      const start = new Date(
+        year ?? 2000,
+        (month ?? 1) - 1,
+        day ?? 1,
+        hour ?? 0,
+        minute ?? 0,
+        0,
+        0,
+      );
+      let atDate: Date;
+      if (reminder.customTime && /^([01]\d|2[0-3]):[0-5]\d$/.test(reminder.customTime)) {
+        const [customHour, customMinute] = reminder.customTime.split(":").map(Number);
+        atDate = new Date(year ?? 2000, (month ?? 1) - 1, day ?? 1, customHour ?? 0, customMinute ?? 0, 0, 0);
+      } else {
+        atDate = new Date(
+          start.getTime() - Math.max(0, reminder.offsetMinutes) * 60_000,
+        );
+      }
+      if (event.allDay) {
+        atDate = new Date(
+          year ?? 2000,
+          (month ?? 1) - 1,
+          day ?? 1,
+          9,
+          0,
+          0,
+          0,
+        );
+        if (reminder.offsetMinutes > 0) {
+          atDate = new Date(
+            atDate.getTime() - Math.max(0, reminder.offsetMinutes - 540) * 60_000,
+          );
+        }
+      }
+      const key = `event|${event.eventId}|${event.occurrenceDate}|${atDate.getTime()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      moments.push({
+        key,
+        kind: "event",
+        taskId: event.eventId,
+        taskTitle: event.title,
+        reminderId: reminder.id,
+        at: atDate.getTime(),
+        offsetMinutes: reminder.offsetMinutes,
+        customTime: reminder.customTime ?? null,
+        taskDate: event.startDate,
+        taskStartTime: event.allDay ? "00:00" : event.startTime,
+        taskEndTime: event.allDay ? "23:59" : event.endTime,
+        priority: "medium",
+        category: event.category,
+        isOverdue: false,
+      });
+    }
+  }
+  return moments;
+}
+
+
+export function collectDueEventReminders(
+  events: import("../../types/calendar").CalendarEvent[],
+  now: Date,
+  preferences: NotificationPreferences,
+  deliveredKeys: ReadonlySet<string>,
+  graceMs: number = DEFAULT_GRACE_MS,
+): ReminderMoment[] {
+  if (!preferences.remindersEnabled) return [];
+  const nowMs = now.getTime();
+  const due: ReminderMoment[] = [];
+  for (const moment of computeEventReminderMoments(events, preferences)) {
+    if (deliveredKeys.has(moment.key)) continue;
+    if (isInQuietHours(new Date(moment.at), preferences)) continue;
+    if (moment.at <= nowMs && nowMs - moment.at <= graceMs) {
+      due.push(moment);
+    }
+  }
+  return due;
+}
+
+export function getUpcomingEventReminders(
+  events: import("../../types/calendar").CalendarEvent[],
+  now: Date,
+  preferences: NotificationPreferences,
+  limit = 5,
+  horizonHours = 72,
+): ReminderMoment[] {
+  if (!preferences.remindersEnabled) return [];
+  const nowMs = now.getTime();
+  const horizon = nowMs + horizonHours * 60 * 60 * 1000;
+  return computeEventReminderMoments(events, preferences)
+    .filter((moment) => moment.at >= nowMs && moment.at <= horizon)
+    .sort((a, b) => a.at - b.at || a.taskTitle.localeCompare(b.taskTitle))
+    .slice(0, limit);
+}

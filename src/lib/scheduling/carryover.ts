@@ -6,6 +6,7 @@ import type {
   TimeInterval,
 } from "../../types/scheduling";
 import type { DayTask } from "../../types/task";
+import type { CalendarEvent } from "../../types/calendar";
 import {
   addDaysToKey,
   formatDurationMinutes,
@@ -115,6 +116,7 @@ function slotForTarget(
   task: DayTask,
   targetDate: string,
   preferences: SchedulingPreferences,
+  calendarEvents: CalendarEvent[],
 ): { start: number; end: number } | null {
   const duration = schedulingDurationOf(task);
   const availability = calculateAvailability(
@@ -122,6 +124,7 @@ function slotForTarget(
     targetDate,
     preferences,
     null,
+    calendarEvents,
   );
   if (!availability.isWorkingDay && !preferences.allowOutsideAvailability) {
     return null;
@@ -166,6 +169,7 @@ export function previewCarryover(
   tasks: DayTask[],
   options: CarryoverOptions,
   preferences: SchedulingPreferences,
+  calendarEvents: CalendarEvent[] = [],
 ): CarryoverPreview {
   const targetDate = options.targetDate;
   const validTarget = isValidDateKey(targetDate);
@@ -183,7 +187,7 @@ export function previewCarryover(
 
     const duration = schedulingDurationOf(task);
     const slot = validTarget
-      ? slotForTarget(targetTasks, task, targetDate, preferences)
+      ? slotForTarget(targetTasks, task, targetDate, preferences, calendarEvents)
       : null;
     const deadlineWarning = slot
       ? deadlineWarningFor(

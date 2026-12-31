@@ -1,5 +1,5 @@
-import { SectionPlaceholder } from "@/components/features/section-placeholder";
+import { MonthlyGoalsPage } from "@/components/calendar/monthly-planning";
 
-export default function GoalsPage() {
-  return <SectionPlaceholder itemId="goals" />;
+export default function GoalsRoute() {
+  return <MonthlyGoalsPage />;
 }

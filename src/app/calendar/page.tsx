@@ -1,5 +1,5 @@
-import { SectionPlaceholder } from "@/components/features/section-placeholder";
+import { CalendarPage } from "@/components/calendar/calendar-page";
 
-export default function CalendarPage() {
-  return <SectionPlaceholder itemId="calendar" />;
+export default function CalendarRoute() {
+  return <CalendarPage />;
 }

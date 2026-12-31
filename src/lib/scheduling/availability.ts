@@ -4,7 +4,10 @@ import type {
   TimeInterval,
 } from "../../types/scheduling";
 import type { DayTask } from "../../types/task";
+import type { CalendarEvent } from "../../types/calendar";
 import { timeToMinutes } from "../task-utils";
+import { occurrencesOnDate } from "../calendar/recurrence";
+import { occurrenceMinutesOnDate } from "../calendar/dates";
 import { isWorkingDay } from "./preferences";
 import {
   TIMELINE_WINDOW_END,
@@ -88,6 +91,7 @@ export function calculateAvailability(
   dateKey: string,
   preferences: SchedulingPreferences,
   nowMinutes?: number | null,
+  calendarEvents: CalendarEvent[] = [],
 ): AvailabilitySnapshot {
   const windows = buildAvailabilityWindows(preferences, dateKey, nowMinutes);
   const committed = mergeIntervals(
@@ -102,7 +106,16 @@ export function calculateAvailability(
       }))
       .filter((item) => item.end > item.start),
   );
-  const freeSlots = subtractFromWindows(windows, committed).filter(
+  // Fixed calendar appointments are hard commitments too.
+  const eventIntervals: TimeInterval[] = [];
+  if (calendarEvents.length > 0) {
+    for (const occurrence of occurrencesOnDate(calendarEvents, dateKey)) {
+      const minutes = occurrenceMinutesOnDate(occurrence, dateKey);
+      eventIntervals.push({ start: minutes.start, end: minutes.end });
+    }
+  }
+  const allCommitted = mergeIntervals([...committed, ...eventIntervals]);
+  const freeSlots = subtractFromWindows(windows, allCommitted).filter(
     (slot) => slot.end - slot.start >= MIN_VISIBLE_GAP,
   );
 
@@ -110,7 +123,7 @@ export function calculateAvailability(
     dateKey,
     windows,
     freeSlots,
-    committed,
+    committed: allCommitted,
     lunch: lunchInterval(preferences),
     totalAvailableMinutes: totalMinutes(windows),
     totalFreeMinutes: totalMinutes(freeSlots),
