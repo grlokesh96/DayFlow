@@ -24,6 +24,7 @@ export function QuickAddDialog({
       open={open}
       onClose={onClose}
       initialValues={{ date: todayKey }}
+      todayKey={todayKey}
       onSave={(input) => {
         addTask(input);
         onClose();

@@ -1,7 +1,8 @@
 "use client";
 
 import { CalendarClock } from "lucide-react";
-import { categoryById, priorityById } from "@/config/tasks";
+import { CATEGORY_ICONS, getCategory, priorityById } from "@/config/tasks";
+import { useCategories } from "@/hooks/use-categories";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,9 +24,10 @@ export function UpcomingCard({
   isPastDay: boolean;
   onOpen: (task: DayTask) => void;
 }) {
-  const category = next ? categoryById(next.task.category) : null;
+  const [categories] = useCategories();
+  const category = next ? getCategory(categories, next.task.category) : null;
   const priority = next ? priorityById(next.task.priority) : null;
-  const CategoryIcon = category?.icon;
+  const CategoryIcon = category ? (CATEGORY_ICONS[category.icon] ?? CATEGORY_ICONS.sparkles) : null;
 
   const heading =
     next?.state === "current"
@@ -63,14 +65,14 @@ export function UpcomingCard({
               <span
                 className={cn(
                   "flex size-11 shrink-0 items-center justify-center rounded-full",
-                  category.badgeTone === "accent" && "bg-accent-soft text-accent",
-                  category.badgeTone === "sky" && "bg-sky-soft text-sky",
-                  category.badgeTone === "butter" && "bg-butter-soft text-butter",
-                  category.badgeTone === "lilac" && "bg-lilac-soft text-lilac",
-                  category.badgeTone === "clay" && "bg-clay-soft text-clay",
-                  category.badgeTone === "rose" && "bg-rose-soft text-rose",
-                  category.badgeTone === "neutral" && "bg-surface-muted text-foreground-muted",
-                  category.badgeTone === "danger" && "bg-danger-soft text-danger",
+                  category.tone === "accent" && "bg-accent-soft text-accent",
+                  category.tone === "sky" && "bg-sky-soft text-sky",
+                  category.tone === "butter" && "bg-butter-soft text-butter",
+                  category.tone === "lilac" && "bg-lilac-soft text-lilac",
+                  category.tone === "clay" && "bg-clay-soft text-clay",
+                  category.tone === "rose" && "bg-rose-soft text-rose",
+                  category.tone === "neutral" && "bg-surface-muted text-foreground-muted",
+                  category.tone === "danger" && "bg-danger-soft text-danger",
                 )}
               >
                 <CategoryIcon className="size-5" aria-hidden />
@@ -85,7 +87,7 @@ export function UpcomingCard({
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={category.badgeTone}>{category.label}</Badge>
+              <Badge tone={category.tone}>{category.label}</Badge>
               <Badge tone={priority.badgeTone}>{priority.label} priority</Badge>
               {next.state === "current" ? <Badge tone="clay">Now</Badge> : null}
             </div>

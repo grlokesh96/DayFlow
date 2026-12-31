@@ -1,10 +1,5 @@
-import { redirect } from "next/navigation";
+import { TasksPage } from "@/components/tasks/tasks-page";
 
-/**
- * Tasks live on the Today dashboard (timeline + priorities) in Phase 2,
- * backed by the same store. The dedicated Tasks workspace arrives in a
- * later phase; until then this route forwards to Today.
- */
-export default function TasksPage() {
-  redirect("/");
+export default function TasksRoute() {
+  return <TasksPage />;
 }

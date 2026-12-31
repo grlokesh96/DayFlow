@@ -3,7 +3,8 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
-import { DAY_SECTIONS, categoryById } from "@/config/tasks";
+import { DAY_SECTIONS, getCategory } from "@/config/tasks";
+import { useCategories } from "@/hooks/use-categories";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ export function DaySections({
   onOpen: (task: DayTask) => void;
 }) {
   const reduceMotion = useReducedMotion();
+  const [categories] = useCategories();
   const [collapsed, setCollapsed] = useState<Record<DaySectionId, boolean>>({
     morning: false,
     afternoon: false,
@@ -81,7 +83,7 @@ export function DaySections({
                       ) : (
                         <ul className="flex flex-col gap-1 pb-4">
                           {items.map((task) => {
-                            const category = categoryById(task.category);
+                            const category = getCategory(categories, task.category);
                             return (
                               <li
                                 key={task.id}
@@ -90,11 +92,11 @@ export function DaySections({
                                 <button
                                   type="button"
                                   onClick={() => onToggle(task)}
-                                  aria-pressed={task.completed}
-                                  aria-label={task.completed ? `Mark ${task.title} as not done` : `Mark ${task.title} complete`}
+                                  aria-pressed={task.status === "completed"}
+                                  aria-label={task.status === "completed" ? `Mark ${task.title} as not done` : `Mark ${task.title} complete`}
                                   className={cn(
                                     "flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors",
-                                    task.completed
+                                    task.status === "completed"
                                       ? "border-accent bg-accent text-accent-foreground"
                                       : "border-border-strong bg-surface text-transparent hover:border-accent hover:text-accent/60",
                                   )}
@@ -114,14 +116,14 @@ export function DaySections({
                                     <span
                                       className={cn(
                                         "min-w-0 flex-1 truncate text-sm font-medium",
-                                        task.completed ? "text-foreground-muted line-through" : "text-foreground",
+                                        task.status === "completed" ? "text-foreground-muted line-through" : "text-foreground",
                                       )}
                                     >
                                       {task.title}
                                     </span>
                                   </span>
                                 </button>
-                                <Badge tone={category.badgeTone} className="hidden shrink-0 sm:inline-flex">
+                                <Badge tone={category.tone} className="hidden shrink-0 sm:inline-flex">
                                   {category.label}
                                 </Badge>
                               </li>

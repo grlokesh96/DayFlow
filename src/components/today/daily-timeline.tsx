@@ -3,7 +3,8 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, List, Rows3 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { categoryById, priorityById } from "@/config/tasks";
+import { TONE_BLOCK_CLASSES, getCategory, priorityById } from "@/config/tasks";
+import { useCategories } from "@/hooks/use-categories";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,9 +48,14 @@ export function DailyTimeline({
   onAdd: (initial: Partial<NewTaskInput>) => void;
 }) {
   const reduceMotion = useReducedMotion();
+  const [categories] = useCategories();
   const [view, setView] = useState<TimelineView>("timeline");
 
-  const lanes = useMemo(() => computeTimelineLanes(tasks), [tasks]);
+  const visibleTasks = useMemo(
+    () => tasks.filter((t) => t.status !== "cancelled"),
+    [tasks],
+  );
+  const lanes = useMemo(() => computeTimelineLanes(visibleTasks), [visibleTasks]);
   const gaps = useMemo(() => freeGaps(tasks), [tasks]);
 
   const nowMinutes = now ? now.getHours() * 60 + now.getMinutes() : null;
@@ -119,14 +125,14 @@ export function DailyTimeline({
         </ul>
 
         {view === "agenda" ? (
-          tasks.length === 0 ? (
+          visibleTasks.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border-strong/70 bg-surface-muted/40 px-5 py-8 text-center text-sm text-foreground-muted">
               Nothing scheduled on {formatDateKeyLong(dateKey)}. Add an activity to start the day.
             </p>
           ) : (
             <ol className="flex flex-col">
-              {tasks.map((task) => {
-                const category = categoryById(task.category);
+              {visibleTasks.map((task) => {
+                const category = getCategory(categories, task.category);
                 const isCurrent = isToday && nowMinutes !== null && timeToMinutes(task.startTime) <= nowMinutes && nowMinutes < timeToMinutes(task.endTime);
                 return (
                   <li key={task.id} className="flex items-center gap-3 border-b border-border/70 py-3 last:border-b-0">
@@ -134,25 +140,25 @@ export function DailyTimeline({
                       <p className="text-sm font-semibold text-foreground">{formatTime(task.startTime)}</p>
                       <p className="text-xs text-foreground-muted">{formatTime(task.endTime)}</p>
                     </div>
-                    <span className={cn("h-9 w-1.5 shrink-0 rounded-full", category.barClass)} aria-hidden />
+                    <span className={cn("h-9 w-1.5 shrink-0 rounded-full", TONE_BLOCK_CLASSES[category.tone].barClass)} aria-hidden />
                     <button type="button" onClick={() => onOpen(task)} className="min-w-0 flex-1 text-left" aria-label={`View details for ${task.title}`}>
-                      <span className={cn("block truncate text-sm font-medium", task.completed ? "text-foreground-muted line-through" : "text-foreground")}>
+                      <span className={cn("block truncate text-sm font-medium", task.status === "completed" ? "text-foreground-muted line-through" : "text-foreground")}>
                         {task.title}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        <Badge tone={category.badgeTone}>{category.label}</Badge>
+                        <Badge tone={category.tone}>{category.label}</Badge>
                         <Badge tone={priorityById(task.priority).badgeTone}>{priorityById(task.priority).label}</Badge>
-                        {isCurrent && !task.completed ? <Badge tone="clay">Now</Badge> : null}
+                        {isCurrent && task.status !== "completed" ? <Badge tone="clay">Now</Badge> : null}
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => onToggle(task)}
-                      aria-pressed={task.completed}
-                      aria-label={task.completed ? `Mark ${task.title} as not done` : `Mark ${task.title} complete`}
+                      aria-pressed={task.status === "completed"}
+                      aria-label={task.status === "completed" ? `Mark ${task.title} as not done` : `Mark ${task.title} complete`}
                       className={cn(
                         "flex size-8 shrink-0 items-center justify-center rounded-full border transition-colors",
-                        task.completed
+                        task.status === "completed"
                           ? "border-accent bg-accent text-accent-foreground"
                           : "border-border-strong bg-surface text-transparent hover:border-accent hover:text-accent/60",
                       )}
@@ -216,14 +222,14 @@ export function DailyTimeline({
                 );
               })}
 
-              {tasks.map((task) => {
+              {visibleTasks.map((task) => {
                 const lane = lanes.get(task.id) ?? { lane: 0, laneCount: 1 };
                 const start = timeToMinutes(task.startTime);
                 const end = timeToMinutes(task.endTime);
                 const height = Math.max(24, ((end - start) / 60) * HOUR_PX);
-                const category = categoryById(task.category);
+                const category = getCategory(categories, task.category);
                 const isCurrent =
-                  isToday && nowMinutes !== null && start <= nowMinutes && nowMinutes < end && !task.completed;
+                  isToday && nowMinutes !== null && start <= nowMinutes && nowMinutes < end && task.status !== "completed";
                 return (
                   <motion.button
                     key={task.id}
@@ -233,11 +239,11 @@ export function DailyTimeline({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeOut" }}
                     title={`${task.title} · ${formatTime(task.startTime)} – ${formatTime(task.endTime)} · ${category.label}`}
-                    aria-label={`${task.title}, ${formatTime(task.startTime)} to ${formatTime(task.endTime)}, ${category.label}${task.completed ? ", completed" : isCurrent ? ", happening now" : ""}`}
+                    aria-label={`${task.title}, ${formatTime(task.startTime)} to ${formatTime(task.endTime)}, ${category.label}${task.status === "completed" ? ", completed" : isCurrent ? ", happening now" : ""}`}
                     className={cn(
                       "absolute overflow-hidden rounded-lg border text-left shadow-paper transition hover:shadow-lifted",
-                      category.blockClass,
-                      task.completed && "opacity-75",
+                      TONE_BLOCK_CLASSES[category.tone].blockClass,
+                      task.status === "completed" && "opacity-75",
                       isCurrent && "ring-2 ring-clay",
                     )}
                     style={{
@@ -247,12 +253,12 @@ export function DailyTimeline({
                       width: `calc(${100 / lane.laneCount}% - 6px)`,
                     }}
                   >
-                    <span className={cn("absolute inset-y-0 left-0 w-1.5", category.barClass)} aria-hidden />
+                    <span className={cn("absolute inset-y-0 left-0 w-1.5", TONE_BLOCK_CLASSES[category.tone].barClass)} aria-hidden />
                     <span className="relative flex h-full flex-col gap-0.5 py-1.5 pr-2 pl-3">
                       <span
                         className={cn(
                           "truncate text-[13px] leading-tight font-semibold text-foreground",
-                          task.completed && "line-through decoration-foreground-muted",
+                          task.status === "completed" && "line-through decoration-foreground-muted",
                         )}
                       >
                         {task.title}
@@ -263,14 +269,14 @@ export function DailyTimeline({
                         </span>
                       ) : null}
                       {height >= 64 ? (
-                        <span className={cn("mt-auto flex items-center gap-1 text-[11px] font-medium", category.textClass)}>
-                          <span className={cn("size-1.5 rounded-full", category.barClass)} aria-hidden />
+                        <span className={cn("mt-auto flex items-center gap-1 text-[11px] font-medium", TONE_BLOCK_CLASSES[category.tone].textClass)}>
+                          <span className={cn("size-1.5 rounded-full", TONE_BLOCK_CLASSES[category.tone].barClass)} aria-hidden />
                           {category.label}
                           {isCurrent ? " · Now" : ""}
                         </span>
                       ) : null}
                     </span>
-                    {task.completed && height >= 36 ? (
+                    {task.status === "completed" && height >= 36 ? (
                       <span className="absolute right-1.5 bottom-1.5 flex size-4.5 items-center justify-center rounded-full bg-accent text-accent-foreground">
                         <Check className="size-3" aria-hidden />
                       </span>

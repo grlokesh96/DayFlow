@@ -34,7 +34,7 @@ export function PrioritiesCard({
   onAdd: () => void;
 }) {
   const sorted = sortByPriority(tasks);
-  const openHigh = sorted.filter((t) => t.priority === "high" && !t.completed).length;
+  const openHigh = sorted.filter((t) => t.priority === "high" && t.status !== "completed").length;
 
   return (
     <Card className="flex h-full flex-col">
@@ -74,11 +74,11 @@ export function PrioritiesCard({
                   <button
                     type="button"
                     onClick={() => onToggle(task)}
-                    aria-pressed={task.completed}
-                    aria-label={task.completed ? `Mark ${task.title} as not done` : `Mark ${task.title} complete`}
+                    aria-pressed={task.status === "completed"}
+                    aria-label={task.status === "completed" ? `Mark ${task.title} as not done` : `Mark ${task.title} complete`}
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors",
-                      task.completed
+                      task.status === "completed"
                         ? "border-accent bg-accent text-accent-foreground"
                         : "border-border-strong bg-surface text-transparent hover:border-accent hover:text-accent/60",
                     )}
@@ -94,7 +94,7 @@ export function PrioritiesCard({
                     <span
                       className={cn(
                         "block truncate text-sm font-medium",
-                        task.completed ? "text-foreground-muted line-through" : "text-foreground",
+                        task.status === "completed" ? "text-foreground-muted line-through" : "text-foreground",
                       )}
                     >
                       {task.title}

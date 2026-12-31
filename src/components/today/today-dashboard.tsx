@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useNow } from "@/hooks/use-now";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { addTask, deleteTask, toggleTask, updateTask, useTasks } from "@/hooks/use-tasks";
+import { addTask, deleteTask, setTaskStatus, toggleTask, updateTask, useTasks } from "@/hooks/use-tasks";
+import { SuccessToast } from "@/components/ui/toast";
 import { formatFullDate, greetingForHour } from "@/lib/date";
 import { STORAGE_KEYS } from "@/lib/storage";
 import {
@@ -19,6 +20,7 @@ import {
   formatDateKey,
   formatDateKeyLong,
   getNextActivity,
+  isOpenTask,
   isValidDateKey,
   parseDateKey,
   tasksForDate,
@@ -63,6 +65,7 @@ export function TodayDashboard() {
   const [formState, setFormState] = useState<FormState>({ open: false, editing: null, initial: {} });
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DayTask | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   const todayKey = now ? formatDateKey(now) : "";
   const selectedDateKey = selectedKey ?? todayKey;
@@ -91,7 +94,7 @@ export function TodayDashboard() {
     const ids = new Set<string>();
     if (!todayKey || !selectedDateKey) return ids;
     for (const task of dayTasks) {
-      if (task.completed) continue;
+      if (!isOpenTask(task)) continue;
       if (selectedDateKey < todayKey) ids.add(task.id);
       else if (isToday && nowMinutes !== null && timeToMinutes(task.endTime) <= nowMinutes) {
         ids.add(task.id);
@@ -124,11 +127,15 @@ export function TodayDashboard() {
   const handleSave = (input: NewTaskInput) => {
     if (formState.editing) {
       updateTask(formState.editing.id, input);
+      setToast("Activity updated");
     } else {
       addTask(input);
+      setToast("Activity added to your day");
     }
     setFormState((prev) => ({ ...prev, open: false }));
   };
+
+  const displayTasks = dayTasks.filter((t) => t.status !== "cancelled");
 
   return (
     <div className="flex flex-col gap-6">
@@ -217,7 +224,7 @@ export function TodayDashboard() {
       <div className="grid items-start gap-5 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <DailyTimeline
-            tasks={dayTasks}
+            tasks={displayTasks}
             dateKey={selectedDateKey}
             isToday={isToday}
             now={now}
@@ -239,14 +246,14 @@ export function TodayDashboard() {
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <PrioritiesCard
           title={isToday ? "Today's priorities" : "Priorities for this day"}
-          tasks={dayTasks}
+          tasks={displayTasks}
           overdueIds={overdueIds}
           onToggle={(task) => toggleTask(task.id)}
           onOpen={(task) => setSelectedTaskId(task.id)}
           onAdd={() => openAdd()}
         />
         <DaySections
-          tasks={dayTasks}
+          tasks={displayTasks}
           onToggle={(task) => toggleTask(task.id)}
           onOpen={(task) => setSelectedTaskId(task.id)}
         />
@@ -257,6 +264,7 @@ export function TodayDashboard() {
         onClose={() => setFormState((prev) => ({ ...prev, open: false }))}
         editingTask={formState.editing}
         initialValues={formState.initial}
+        todayKey={todayKey}
         onSave={handleSave}
       />
 
@@ -267,6 +275,7 @@ export function TodayDashboard() {
         onEdit={openEdit}
         onToggle={(task) => toggleTask(task.id)}
         onDeleteRequest={(task) => setDeleteTarget(task)}
+        onStatusChange={(task, status) => setTaskStatus(task.id, status)}
       />
 
       <ConfirmDialog
@@ -276,6 +285,7 @@ export function TodayDashboard() {
           if (deleteTarget) deleteTask(deleteTarget.id);
           setDeleteTarget(null);
           setSelectedTaskId(null);
+          setToast("Activity deleted");
         }}
         title="Delete this activity?"
         description={
@@ -285,6 +295,8 @@ export function TodayDashboard() {
         }
         confirmLabel="Delete activity"
       />
+
+      <SuccessToast message={toast} onClose={() => setToast(null)} />
     </div>
   );
 }
