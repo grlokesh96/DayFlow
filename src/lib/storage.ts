@@ -28,6 +28,11 @@ export const STORAGE_KEYS = {
   calendarUi: "dayflow:calendar-ui",
   monthlyGoals: "dayflow:monthly-goals",
   monthlyReviews: "dayflow:monthly-reviews",
+  goals: "dayflow:goals",
+  goalCategories: "dayflow:goal-categories",
+  habits: "dayflow:habits",
+  habitEntries: "dayflow:habit-entries",
+  goalsHabitsPreferences: "dayflow:goals-habits-preferences",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

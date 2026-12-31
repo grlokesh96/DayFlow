@@ -6,6 +6,7 @@ import { TASK_PRIORITIES, TASK_STATUSES } from "@/config/tasks";
 import { NLTaskInput } from "@/components/tasks/nl-task-input";
 import { TaskReminderFields } from "@/components/tasks/task-reminder-fields";
 import { useCategories } from "@/hooks/use-categories";
+import { useGoals } from "@/lib/goals/store";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import { parsedToFormInitial, type ParsedTaskInput } from "@/lib/nlp-parser";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,7 @@ export function TaskFormModal({
   onSave: (input: NewTaskInput) => void;
 }) {
   const [categories] = useCategories();
+  const goals = useGoals();
   const [preferences] = useSchedulingPreferences();
   const source = editingTask ?? initialValues ?? {};
   const signature = `${open}|${editingTask?.id ?? ""}|${source.date ?? ""}|${source.startTime ?? ""}|${source.endTime ?? ""}`;
@@ -87,6 +89,7 @@ export function TaskFormModal({
   const [preferredTime, setPreferredTime] = useState<DaySectionId | null>(
     source.preferredTime ?? null,
   );
+  const [goalId, setGoalId] = useState<string | null>(source.goalId ?? null);
   const [notes, setNotes] = useState(source.notes ?? "");
   const [reminders, setReminders] = useState<TaskReminder[]>(
     source.reminders ?? [],
@@ -181,6 +184,7 @@ export function TaskFormModal({
       estimatedMinutes: schedulingType === "flexible" ? duration : null,
       schedulingType,
       preferredTime: schedulingType === "flexible" ? preferredTime : null,
+      goalId,
       notes: notes.trim(),
       reminders,
       remindersUpdatedAt: reminders.length
@@ -264,6 +268,33 @@ export function TaskFormModal({
             )}
           />
         </div>
+
+        <Field
+          label="Linked goal"
+          htmlFor="task-goal"
+          hint="Optional — task completion contributes to this goal's progress."
+        >
+          <Select
+            id="task-goal"
+            value={goalId ?? ""}
+            onChange={(event) =>
+              setGoalId(event.target.value ? event.target.value : null)
+            }
+          >
+            <option value="">No linked goal</option>
+            {goals
+              .filter(
+                (goal) =>
+                  goal.status !== "cancelled" &&
+                  (goal.status !== "completed" || goal.id === goalId),
+              )
+              .map((goal) => (
+                <option key={goal.id} value={goal.id}>
+                  {goal.title}
+                </option>
+              ))}
+          </Select>
+        </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Date" htmlFor="task-date">

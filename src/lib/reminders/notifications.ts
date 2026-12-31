@@ -65,9 +65,27 @@ export function showBrowserNotification(input: {
   }
 }
 export function openReminderTarget(input: {
-  kind?: "task" | "event";
+  kind?: "task" | "event" | "goal" | "habit";
   taskId: string;
 }): void {
+  if (input.kind === "goal" || input.kind === "habit") {
+    if (typeof window === "undefined") return;
+    const param = input.kind === "goal" ? "goal" : "habit";
+    const tab = input.kind === "habit" ? "&tab=habits" : "";
+    const url = `/goals?${param}=${encodeURIComponent(input.taskId)}${tab}`;
+    if (window.location.pathname === "/goals") {
+      window.dispatchEvent(
+        new CustomEvent("dayflow:open-goal-habit", {
+          detail: { kind: input.kind, id: input.taskId },
+        }),
+      );
+      window.focus();
+      return;
+    }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = url;
+    return;
+  }
   if (input.kind === "event") {
     if (typeof window === "undefined") return;
     const url = `/calendar?event=${encodeURIComponent(input.taskId)}`;

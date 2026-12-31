@@ -308,6 +308,15 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
       deadlineTime = t.deadlineTime;
     }
 
+    const goalId =
+      typeof t.goalId === "string" && t.goalId.trim()
+        ? t.goalId.slice(0, 128)
+        : null;
+    const habitId =
+      typeof t.habitId === "string" && t.habitId.trim()
+        ? t.habitId.slice(0, 128)
+        : null;
+
     const schedulingType =
       t.schedulingType === "fixed" || t.schedulingType === "flexible"
         ? t.schedulingType
@@ -352,6 +361,8 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
       status,
       deadline,
       deadlineTime,
+      goalId,
+      habitId,
       estimatedMinutes,
       schedulingType,
       preferredTime,

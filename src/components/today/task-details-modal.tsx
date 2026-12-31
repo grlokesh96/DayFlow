@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, CalendarDays, Check, Clock3, Flag, MoveRight, Pencil, Play, RotateCcw, Trash2 } from "lucide-react";
+import { Bell, CalendarDays, Check, Clock3, Flag, MoveRight, Pencil, Play, RotateCcw, Target, Trash2 } from "lucide-react";
 import { CATEGORY_ICONS, getCategory, priorityById, statusById } from "@/config/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/task-utils";
 import type { DayTask, TaskStatus } from "@/types/task";
 import { TaskIndicators } from "@/components/scheduling/task-indicators";
+import { useGoals } from "@/lib/goals/store";
 import { activeReminderCount } from "@/lib/reminders/engine";
 import { reminderOffsetLabel } from "@/lib/reminders/preferences";
 
@@ -49,6 +50,10 @@ export function TaskDetailsModal({
   onStartFocus?: (task: DayTask) => void;
 }) {
   const [categories] = useCategories();
+  const goals = useGoals();
+  const linkedGoal = task?.goalId
+    ? (goals.find((goal) => goal.id === task.goalId) ?? null)
+    : null;
   const category = task ? getCategory(categories, task.category) : null;
   const priority = task ? priorityById(task.priority) : null;
   const statusInfo = task ? statusById(task.status) : null;
@@ -142,6 +147,21 @@ export function TaskDetailsModal({
                 </div>
               </div>
             ) : null}
+            {linkedGoal ? (
+              <div className="flex items-center gap-2 rounded-lg bg-lilac-soft/45 px-3.5 py-2.5">
+                <Target className="size-4 shrink-0 text-lilac" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-medium text-foreground-muted">
+                    Linked goal
+                  </p>
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {linkedGoal.title}
+                  </p>
+                </div>
+                <Badge tone="lilac">{linkedGoal.status.replace("-", " ")}</Badge>
+              </div>
+            ) : null}
+
             {task.reminders && task.reminders.length > 0 ? (
               <div className="rounded-lg bg-surface-muted/50 px-3.5 py-2.5">
                 <p className="flex items-center gap-2 text-xs font-medium text-foreground">

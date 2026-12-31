@@ -10,8 +10,9 @@ timeline, Phase 3 adds task management and natural-language input, and Phase 4
 adds deterministic intelligent scheduling, Phase 5 adds adaptive
 scheduling through drag-and-drop, running-late adjustments and carryover, and
 Phase 6 adds smart reminders, browser/sound alerts and a Pomodoro focus timer,
-and Phase 7 adds calendar management, local iCalendar import/export and
-monthly planning. Feature modules (calendar, goals, health, money, family, books, journal,
+Phase 7 adds calendar management, local iCalendar import/export and monthly
+planning, and Phase 8 adds goals management, milestones, habit tracking and
+personal progress analytics. Feature modules (calendar, goals, health, money, family, books, journal,
 analytics) arrive in later phases and are shown as honest placeholders for now.
 
 ## Plan My Day (Phase 4)
@@ -70,6 +71,20 @@ See [docs/phase7-calendar-management.md](docs/phase7-calendar-management.md)
 for the architecture, recurrence/import details, limitations and manual
 verification.
 
+## Goals & habits (Phase 8)
+
+The Goals page manages long-term and short-term goals with milestones, manual
+or milestone/task-driven progress, and links to existing tasks. Habits support
+boolean, numeric, duration and count tracking with daily, weekday,
+weekly-target, month-day and monthly-target schedules. Streaks respect each
+habit's frequency and skip rules, and a monthly heatmap makes history editable.
+Habit activities can be placed into free planner slots, and goal/habit
+reminders use the existing notification system. Monthly objectives from the
+Calendar can be promoted into full goals with one click.
+
+See [docs/phase8-goals-habits.md](docs/phase8-goals-habits.md) for the data
+model, streak rules, integration details, limitations and manual verification.
+
 ## Run locally
 
 Requires Node.js 20+.
@@ -107,6 +122,7 @@ Lucide icons. All persistence goes through `src/lib/storage.ts`
 - `src/components/reminders` — reminder center, dashboard panel and task reminder fields
 - `src/lib/focus`, `src/lib/reminders` — timer math, sessions, stats, reminder scheduling and delivery
 - `src/components/calendar`, `src/lib/calendar` — calendar views, events, recurrence, ICS and monthly planning
+- `src/components/goals`, `src/components/habits`, `src/lib/goals`, `src/lib/habits` — goals, milestones, habits, streaks and analytics
 - `src/lib/scheduling` — deterministic allocation, movement, delay, carryover and history
 - `src/config`, `src/types`, `src/hooks`, `src/lib` — navigation config,
   shared types, hooks and utilities (storage, dates, class names)

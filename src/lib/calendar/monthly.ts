@@ -58,6 +58,10 @@ export function sanitizeMonthlyGoals(raw: unknown): MonthlyGoal[] {
             ? 100
             : 0,
       status,
+      goalId:
+        typeof value.goalId === "string" && value.goalId
+          ? value.goalId
+          : null,
       createdAt: typeof value.createdAt === "string" ? value.createdAt : "",
       updatedAt: typeof value.updatedAt === "string" ? value.updatedAt : "",
     });
