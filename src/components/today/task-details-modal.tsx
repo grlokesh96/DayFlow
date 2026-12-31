@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, Clock3, Flag, MoveRight, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Bell, CalendarDays, Check, Clock3, Flag, MoveRight, Pencil, Play, RotateCcw, Trash2 } from "lucide-react";
 import { CATEGORY_ICONS, getCategory, priorityById, statusById } from "@/config/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,8 @@ import {
 } from "@/lib/task-utils";
 import type { DayTask, TaskStatus } from "@/types/task";
 import { TaskIndicators } from "@/components/scheduling/task-indicators";
+import { activeReminderCount } from "@/lib/reminders/engine";
+import { reminderOffsetLabel } from "@/lib/reminders/preferences";
 
 function formatTimestamp(iso: string): string {
   const date = new Date(iso);
@@ -34,6 +36,7 @@ export function TaskDetailsModal({
   onDeleteRequest,
   onStatusChange,
   onReschedule,
+  onStartFocus,
 }: {
   task: DayTask | null;
   overdue: boolean;
@@ -43,6 +46,7 @@ export function TaskDetailsModal({
   onDeleteRequest: (task: DayTask) => void;
   onStatusChange?: (task: DayTask, status: TaskStatus) => void;
   onReschedule?: (task: DayTask) => void;
+  onStartFocus?: (task: DayTask) => void;
 }) {
   const [categories] = useCategories();
   const category = task ? getCategory(categories, task.category) : null;
@@ -68,6 +72,12 @@ export function TaskDetailsModal({
               <Trash2 aria-hidden />
               Delete
             </Button>
+            {onStartFocus && !completed ? (
+              <Button variant="secondary" onClick={() => onStartFocus(task)}>
+                <Play aria-hidden />
+                Focus
+              </Button>
+            ) : null}
             {onReschedule ? (
               <Button variant="secondary" onClick={() => onReschedule(task)}>
                 <MoveRight aria-hidden />
@@ -132,6 +142,28 @@ export function TaskDetailsModal({
                 </div>
               </div>
             ) : null}
+            {task.reminders && task.reminders.length > 0 ? (
+              <div className="rounded-lg bg-surface-muted/50 px-3.5 py-2.5">
+                <p className="flex items-center gap-2 text-xs font-medium text-foreground">
+                  <Bell className="size-3.5 text-accent" aria-hidden />
+                  {activeReminderCount(task)} active {activeReminderCount(task) === 1 ? "reminder" : "reminders"}
+                </p>
+                <ul className="mt-1.5 flex flex-col gap-1">
+                  {task.reminders.map((reminder) => (
+                    <li
+                      key={reminder.id}
+                      className="text-xs text-foreground-muted"
+                    >
+                      {reminder.enabled ? "" : "Paused · "}
+                      {reminder.customTime
+                        ? `At ${reminder.customTime} on ${formatDateKeyLong(task.date)}`
+                        : reminderOffsetLabel(reminder.offsetMinutes)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             {task.carryover ? (
               <div className="rounded-lg bg-clay-soft/45 px-3.5 py-2.5 text-xs leading-relaxed text-foreground-muted">
                 <p className="font-medium text-foreground">

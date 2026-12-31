@@ -28,6 +28,8 @@ import { TaskFormModal } from "@/components/today/task-form-modal";
 import { useCategories } from "@/hooks/use-categories";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useNow } from "@/hooks/use-now";
+import { useRouter } from "next/navigation";
+import { useFocusTimer } from "@/components/focus/focus-timer-provider";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import {
   addTask,
@@ -99,6 +101,8 @@ export function TasksPage() {
   const [rescheduleTaskId, setRescheduleTaskId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DayTask | null>(null);
   const [schedulingPreferences] = useSchedulingPreferences();
+  const { startFocus } = useFocusTimer();
+  const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
 
   const todayKey = now ? formatDateKey(now) : "";
@@ -494,6 +498,11 @@ export function TasksPage() {
         onReschedule={(task) => {
           setSelectedTaskId(null);
           setRescheduleTaskId(task.id);
+        }}
+        onStartFocus={(task) => {
+          setSelectedTaskId(null);
+          startFocus({ taskId: task.id, phase: "focus" });
+          router.push("/focus");
         }}
       />
 

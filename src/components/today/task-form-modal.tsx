@@ -4,6 +4,7 @@ import { ChevronDown, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/config/tasks";
 import { NLTaskInput } from "@/components/tasks/nl-task-input";
+import { TaskReminderFields } from "@/components/tasks/task-reminder-fields";
 import { useCategories } from "@/hooks/use-categories";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import { parsedToFormInitial, type ParsedTaskInput } from "@/lib/nlp-parser";
@@ -26,6 +27,7 @@ import type {
   DayTask,
   NewTaskInput,
   TaskPriority,
+  TaskReminder,
   TaskSchedulingType,
   TaskStatus,
 } from "@/types/task";
@@ -86,6 +88,9 @@ export function TaskFormModal({
     source.preferredTime ?? null,
   );
   const [notes, setNotes] = useState(source.notes ?? "");
+  const [reminders, setReminders] = useState<TaskReminder[]>(
+    source.reminders ?? [],
+  );
   const [showNl, setShowNl] = useState(false);
   const [error, setError] = useState("");
 
@@ -107,6 +112,7 @@ export function TaskFormModal({
       );
       setPreferredTime(source.preferredTime ?? null);
       setNotes(source.notes ?? "");
+      setReminders(source.reminders ?? []);
       setShowNl(false);
       setError("");
     }
@@ -176,6 +182,10 @@ export function TaskFormModal({
       schedulingType,
       preferredTime: schedulingType === "flexible" ? preferredTime : null,
       notes: notes.trim(),
+      reminders,
+      remindersUpdatedAt: reminders.length
+        ? new Date().toISOString()
+        : null,
       completedAt:
         status === "completed"
           ? (editingTask?.completedAt ?? new Date().toISOString())
@@ -403,6 +413,8 @@ export function TaskFormModal({
             ) : null}
           </span>
         </Field>
+
+        <TaskReminderFields value={reminders} onChange={setReminders} />
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="task-notes" className="text-sm font-medium text-foreground">

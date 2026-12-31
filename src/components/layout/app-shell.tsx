@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { ReminderCenter } from "@/components/reminders/reminder-center";
 import { AppHeader } from "./app-header";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { MobileDrawer } from "./mobile-drawer";
@@ -42,11 +43,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
         <footer className="hidden border-t border-border px-10 py-4 text-xs text-foreground-muted lg:block">
-          DayFlow saves everything on this device. Phase 1 — foundation and design system.
+          DayFlow saves everything on this device. Reminders and focus work offline.
         </footer>
       </div>
 
       <MobileBottomNav onOpenMenu={() => setMobileMenuOpen(true)} />
+      <ReminderCenter />
     </div>
   );
 }

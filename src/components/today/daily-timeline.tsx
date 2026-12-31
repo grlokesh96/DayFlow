@@ -16,7 +16,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, GripVertical, List, Rows3, TimerReset } from "lucide-react";
+import { Bell, Check, GripVertical, List, Rows3, TimerReset } from "lucide-react";
 import { useMemo, useState } from "react";
 import { TONE_BLOCK_CLASSES, getCategory, priorityById } from "@/config/tasks";
 import { useCategories } from "@/hooks/use-categories";
@@ -43,6 +43,7 @@ import type {
 } from "@/types/scheduling";
 import type { DayTask, NewTaskInput } from "@/types/task";
 import { TaskIndicators } from "@/components/scheduling/task-indicators";
+import { activeReminderCount } from "@/lib/reminders/engine";
 
 const HOUR_PX = 54;
 const TOTAL_PX = ((TIMELINE_END_MINUTES - TIMELINE_START_MINUTES) / 60) * HOUR_PX;
@@ -575,6 +576,9 @@ export function DailyTimeline({
                           <span className={cn("size-1.5 rounded-full", TONE_BLOCK_CLASSES[category.tone].barClass)} aria-hidden />
                           {category.label}
                           {isCurrent ? " · Now" : ""}
+                          {activeReminderCount(task) > 0 ? (
+                            <Bell className="ml-auto size-3" aria-label="Reminder set" />
+                          ) : null}
                         </span>
                       ) : null}
                       {height >= 92 ? (

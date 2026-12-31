@@ -35,6 +35,20 @@ export interface TaskScheduleMarker {
   delayMinutes?: number;
 }
 
+/**
+ * A reminder configured on a task.
+ *
+ * `offsetMinutes` is relative to the task start (0 = at the scheduled time).
+ * `customTime` is an optional absolute local `HH:mm` on the task date and
+ * takes precedence over the offset. Multiple reminders per task are allowed.
+ */
+export interface TaskReminder {
+  id: string;
+  enabled: boolean;
+  offsetMinutes: number;
+  customTime?: string | null;
+}
+
 export type TaskStatus = "not-started" | "in-progress" | "completed" | "cancelled";
 
 /** Category ids are stable strings; custom categories store their own id. */
@@ -72,6 +86,10 @@ export interface DayTask {
   preferredTime?: DaySectionId | null;
   /** Additional details that don't belong in the description. */
   notes: string;
+  /** Reminder configuration; absent on pre-Phase 6 records. */
+  reminders?: TaskReminder[] | null;
+  /** When reminder configuration last changed (used for reschedule policy). */
+  remindersUpdatedAt?: string | null;
   /** Carryover lineage; null/absent for tasks that have never moved this way. */
   carryover?: TaskCarryoverInfo | null;
   /** Latest schedule adjustment applied to this task (Phase 5). */

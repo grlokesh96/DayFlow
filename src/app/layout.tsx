@@ -3,6 +3,7 @@ import { DM_Sans, Fraunces } from "next/font/google";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { FocusTimerProvider } from "@/components/focus/focus-timer-provider";
 import { ThemeScript } from "@/components/theme/theme-script";
 import "./globals.css";
 
@@ -44,7 +45,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <ThemeScript />
       <body>
         <ThemeProvider>
-          <AppShell>{children}</AppShell>
+          <FocusTimerProvider>
+            <AppShell>{children}</AppShell>
+          </FocusTimerProvider>
         </ThemeProvider>
       </body>
     </html>

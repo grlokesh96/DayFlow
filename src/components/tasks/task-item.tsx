@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Flag } from "lucide-react";
+import { Bell, Check, Flag } from "lucide-react";
 import {
   CATEGORY_ICONS,
   getCategory,
@@ -19,6 +19,7 @@ import {
 import { NEXT_PRIORITY, type TaskView } from "@/lib/task-filters";
 import type { CategoryDefinition, DayTask } from "@/types/task";
 import { TaskIndicators } from "@/components/scheduling/task-indicators";
+import { activeReminderCount } from "@/lib/reminders/engine";
 
 interface TaskItemProps {
   task: DayTask;
@@ -129,6 +130,12 @@ export function TaskItem({
       <Badge tone={status.badgeTone}>{status.label}</Badge>
       {overdue ? <Badge tone="danger">Overdue</Badge> : null}
       <TaskIndicators task={task} limit={2} />
+      {activeReminderCount(task) > 0 && !completed && !cancelled ? (
+        <Badge tone="lilac">
+          <Bell className="size-3" aria-hidden />
+          {activeReminderCount(task) > 1 ? activeReminderCount(task) : "Reminder"}
+        </Badge>
+      ) : null}
       {task.deadline && !completed && !cancelled ? (
         <Badge tone="neutral">
           <Flag className="size-3" aria-hidden />
