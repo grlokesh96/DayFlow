@@ -1,5 +1,11 @@
 export type TaskPriority = "high" | "medium" | "low";
 
+/**
+ * Fixed activities keep their exact start/end. Flexible activities are
+ * candidates for the intelligent scheduler and may be moved by Plan My Day.
+ */
+export type TaskSchedulingType = "fixed" | "flexible";
+
 export type TaskStatus = "not-started" | "in-progress" | "completed" | "cancelled";
 
 /** Category ids are stable strings; custom categories store their own id. */
@@ -21,6 +27,20 @@ export interface DayTask {
   status: TaskStatus;
   /** Completion deadline as a local date key, or null when unset. */
   deadline: string | null;
+  /** Optional local `HH:mm` deadline time on the deadline date. */
+  deadlineTime?: string | null;
+  /**
+   * Preferred duration for flexible work. The scheduler keeps the full
+   * duration even when the task's placeholder times are arbitrary.
+   */
+  estimatedMinutes?: number | null;
+  /**
+   * Scheduling behavior for Plan My Day. Missing on Phase 1–3 records, which
+   * the engine treats as fixed so existing timelines are never moved silently.
+   */
+  schedulingType?: TaskSchedulingType;
+  /** Preferred part of the day for flexible scheduling, when set. */
+  preferredTime?: DaySectionId | null;
   /** Additional details that don't belong in the description. */
   notes: string;
   /** ISO timestamp when status became completed, otherwise null. */

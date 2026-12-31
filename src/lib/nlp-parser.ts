@@ -526,6 +526,14 @@ export function parsedToFormInitial(
   if (parsed.deadline) initial.deadline = parsed.deadline;
   if (parsed.category) initial.category = parsed.category;
   if (parsed.priority) initial.priority = parsed.priority;
+  if (parsed.timePreference) initial.preferredTime = parsed.timePreference;
+  if (parsed.deadlineTime) initial.deadlineTime = parsed.deadlineTime;
+  if (parsed.durationMinutes !== null) {
+    initial.estimatedMinutes = parsed.durationMinutes;
+  }
+  // An explicitly stated time is a fixed commitment; otherwise the
+  // scheduler may place the flexible activity.
+  initial.schedulingType = parsed.startTime ? "fixed" : "flexible";
   if (parsed.startTime) {
     const start = Number(parsed.startTime.slice(0, 2)) * 60 + Number(parsed.startTime.slice(3, 5));
     initial.startTime = minutesToHHMM(Math.min(Math.max(start, WINDOW_START), WINDOW_END - 30));

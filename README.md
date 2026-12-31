@@ -5,9 +5,29 @@ Plan your day. Organize your life. Find your flow.
 DayFlow is a premium, offline-first personal planning dashboard. It runs
 entirely in the browser: no account, no backend, no cloud database. Phase 1
 establishes the foundation — architecture, design system, theme management,
-app layout and the Today dashboard shell. Feature modules (calendar, tasks,
-goals, health, money, family, books, journal, analytics) arrive in later
-phases and are shown as honest placeholders for now.
+app layout and the Today dashboard shell. Phase 2 adds the daily dashboard and
+timeline, Phase 3 adds task management and natural-language input, and Phase 4
+adds deterministic intelligent scheduling. Feature modules (calendar, goals,
+health, money, family, books, journal, analytics) arrive in later phases and
+are shown as honest placeholders for now.
+
+## Plan My Day (Phase 4)
+
+The Today dashboard can organize fixed commitments and flexible tasks into a
+realistic daily proposal. Fixed activities keep their exact times; flexible
+work is ranked by priority, deadline and duration, then placed into available
+gaps with breaks and buffers. The engine runs entirely in the browser with no
+AI or network dependency.
+
+Click **Plan my day**, optionally enter activities one per line (for example,
+"Gym at 5 PM for 1 hour"), generate a proposal, and review it before applying.
+Unscheduled work is preserved with a clear reason and suggestion. Preferences
+for working hours, lunch, breaks, focus periods, deadlines and workload limits
+live in **Settings → Intelligent scheduling**.
+
+See [docs/phase4-scheduling.md](docs/phase4-scheduling.md) for the engine
+architecture, allocation algorithm, examples, conflict behavior, and known
+limitations.
 
 ## Run locally
 

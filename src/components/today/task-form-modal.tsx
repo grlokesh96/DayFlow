@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { TASK_PRIORITIES, TASK_STATUSES } from "@/config/tasks";
 import { NLTaskInput } from "@/components/tasks/nl-task-input";
 import { useCategories } from "@/hooks/use-categories";
+import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import { parsedToFormInitial, type ParsedTaskInput } from "@/lib/nlp-parser";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
@@ -20,7 +21,14 @@ import {
   minutesToTime,
   timeToMinutes,
 } from "@/lib/task-utils";
-import type { DayTask, NewTaskInput, TaskPriority, TaskStatus } from "@/types/task";
+import type {
+  DaySectionId,
+  DayTask,
+  NewTaskInput,
+  TaskPriority,
+  TaskSchedulingType,
+  TaskStatus,
+} from "@/types/task";
 
 const TIME_OPTIONS: { value: string; label: string }[] = [];
 for (let m = TIMELINE_START_MINUTES; m <= TIMELINE_END_MINUTES; m += 30) {
@@ -46,19 +54,37 @@ export function TaskFormModal({
   onSave: (input: NewTaskInput) => void;
 }) {
   const [categories] = useCategories();
+  const [preferences] = useSchedulingPreferences();
   const source = editingTask ?? initialValues ?? {};
   const signature = `${open}|${editingTask?.id ?? ""}|${source.date ?? ""}|${source.startTime ?? ""}|${source.endTime ?? ""}`;
+
+  const fallbackStart = source.startTime ?? "09:00";
+  const fallbackEnd =
+    source.endTime ??
+    minutesToTime(
+      Math.min(
+        TIMELINE_END_MINUTES,
+        timeToMinutes(fallbackStart) + preferences.preferredTaskDuration,
+      ),
+    );
 
   const [prevSignature, setPrevSignature] = useState(signature);
   const [title, setTitle] = useState(source.title ?? "");
   const [description, setDescription] = useState(source.description ?? "");
   const [date, setDate] = useState(source.date ?? "");
-  const [startTime, setStartTime] = useState(source.startTime ?? "09:00");
-  const [endTime, setEndTime] = useState(source.endTime ?? "10:00");
+  const [startTime, setStartTime] = useState(fallbackStart);
+  const [endTime, setEndTime] = useState(fallbackEnd);
   const [category, setCategory] = useState<string>(source.category ?? "personal");
   const [priority, setPriority] = useState<TaskPriority>(source.priority ?? "medium");
   const [status, setStatus] = useState<TaskStatus>(source.status ?? "not-started");
   const [deadline, setDeadline] = useState(source.deadline ?? "");
+  const [deadlineTime, setDeadlineTime] = useState(source.deadlineTime ?? "");
+  const [schedulingType, setSchedulingType] = useState<TaskSchedulingType>(
+    source.schedulingType ?? (editingTask ? "fixed" : preferences.defaultSchedulingType),
+  );
+  const [preferredTime, setPreferredTime] = useState<DaySectionId | null>(
+    source.preferredTime ?? null,
+  );
   const [notes, setNotes] = useState(source.notes ?? "");
   const [showNl, setShowNl] = useState(false);
   const [error, setError] = useState("");
@@ -69,12 +95,17 @@ export function TaskFormModal({
       setTitle(source.title ?? "");
       setDescription(source.description ?? "");
       setDate(source.date ?? "");
-      setStartTime(source.startTime ?? "09:00");
-      setEndTime(source.endTime ?? "10:00");
+      setStartTime(fallbackStart);
+      setEndTime(fallbackEnd);
       setCategory(source.category ?? "personal");
       setPriority(source.priority ?? "medium");
       setStatus(source.status ?? "not-started");
       setDeadline(source.deadline ?? "");
+      setDeadlineTime(source.deadlineTime ?? "");
+      setSchedulingType(
+        source.schedulingType ?? (editingTask ? "fixed" : preferences.defaultSchedulingType),
+      );
+      setPreferredTime(source.preferredTime ?? null);
       setNotes(source.notes ?? "");
       setShowNl(false);
       setError("");
@@ -86,6 +117,9 @@ export function TaskFormModal({
     if (initial.title !== undefined) setTitle(initial.title);
     if (initial.date !== undefined) setDate(initial.date);
     if (parsed.deadline) setDeadline(parsed.deadline);
+    if (parsed.deadlineTime) setDeadlineTime(parsed.deadlineTime);
+    setSchedulingType(parsed.startTime ? "fixed" : "flexible");
+    setPreferredTime(parsed.timePreference);
     if (initial.category && categories.some((c) => c.id === initial.category)) {
       setCategory(initial.category);
     }
@@ -137,6 +171,10 @@ export function TaskFormModal({
       priority,
       status,
       deadline: deadline || null,
+      deadlineTime: deadline ? deadlineTime || null : null,
+      estimatedMinutes: schedulingType === "flexible" ? duration : null,
+      schedulingType,
+      preferredTime: schedulingType === "flexible" ? preferredTime : null,
       notes: notes.trim(),
       completedAt:
         status === "completed"
@@ -263,6 +301,48 @@ export function TaskFormModal({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Scheduling"
+            htmlFor="task-scheduling-type"
+            hint={
+              schedulingType === "fixed"
+                ? "Keeps this exact start and end time."
+                : "Plan My Day may move it within your availability."
+            }
+          >
+            <Select
+              id="task-scheduling-type"
+              value={schedulingType}
+              onChange={(e) =>
+                setSchedulingType(e.target.value as TaskSchedulingType)
+              }
+            >
+              <option value="fixed">Fixed time</option>
+              <option value="flexible">Flexible — Plan My Day</option>
+            </Select>
+          </Field>
+          {schedulingType === "flexible" ? (
+            <Field label="Preferred time" htmlFor="task-preferred-time">
+              <Select
+                id="task-preferred-time"
+                value={preferredTime ?? ""}
+                onChange={(e) =>
+                  setPreferredTime(
+                    e.target.value ? (e.target.value as DaySectionId) : null,
+                  )
+                }
+              >
+                <option value="">Any time</option>
+                <option value="morning">Morning</option>
+                <option value="afternoon">Afternoon</option>
+                <option value="evening">Evening</option>
+                <option value="night">Night</option>
+              </Select>
+            </Field>
+          ) : null}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Priority" htmlFor="task-priority" hint={category === "focus" ? "Focus sessions count toward your Focus time card." : undefined}>
             <Select
               id="task-priority"
@@ -301,9 +381,25 @@ export function TaskFormModal({
               className="flex-1"
             />
             {deadline ? (
-              <Button variant="ghost" size="sm" onClick={() => setDeadline("")}>
-                Clear
-              </Button>
+              <>
+                <Input
+                  type="time"
+                  aria-label="Deadline time (optional)"
+                  value={deadlineTime}
+                  onChange={(e) => setDeadlineTime(e.target.value)}
+                  className="w-32"
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setDeadline("");
+                    setDeadlineTime("");
+                  }}
+                >
+                  Clear
+                </Button>
+              </>
             ) : null}
           </span>
         </Field>

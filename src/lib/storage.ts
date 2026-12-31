@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
   tasksView: "dayflow:tasks-view",
   tasksSort: "dayflow:tasks-sort",
   tasksGroup: "dayflow:tasks-group",
+  schedulingPreferences: "dayflow:scheduling-preferences",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
