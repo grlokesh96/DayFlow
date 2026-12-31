@@ -40,6 +40,15 @@ export const STORAGE_KEYS = {
   healthMeasurements: "dayflow:health-measurements",
   healthJournalEntries: "dayflow:health-journal-entries",
   healthPreferences: "dayflow:health-preferences",
+  moneyTransactions: "dayflow:money-transactions",
+  moneyBudgets: "dayflow:money-budgets",
+  moneySavingsGoals: "dayflow:money-savings-goals",
+  moneySavingsContributions: "dayflow:money-savings-contributions",
+  moneyRecurring: "dayflow:money-recurring",
+  moneySubscriptions: "dayflow:money-subscriptions",
+  moneyDebts: "dayflow:money-debts",
+  moneyDebtRepayments: "dayflow:money-debt-repayments",
+  moneyPreferences: "dayflow:money-preferences",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
