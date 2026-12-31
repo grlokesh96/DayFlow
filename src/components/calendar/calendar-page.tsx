@@ -65,6 +65,7 @@ import { MonthlyPlanning } from "./monthly-planning";
 import { HealthCalendarPanel } from "@/components/health/health-calendar-panel";
 import { MoneyCalendarPanel } from "@/components/money/money-calendar-panel";
 import { FamilyCalendarPanel } from "@/components/family/family-calendar-panel";
+import { BooksCalendarPanel } from "@/components/books/books-calendar-panel";
 
 type EventFormState = {
   open: boolean;
@@ -539,6 +540,8 @@ export function CalendarPage() {
       <MoneyCalendarPanel start={visibleDates[0] ?? selectedDate} end={visibleDates[visibleDates.length - 1] ?? selectedDate} />
 
       <FamilyCalendarPanel start={visibleDates[0] ?? selectedDate} end={visibleDates[visibleDates.length - 1] ?? selectedDate} />
+
+      <BooksCalendarPanel start={visibleDates[0] ?? selectedDate} end={visibleDates[visibleDates.length - 1] ?? selectedDate} />
 
       {view === "month" ? (
         <MonthlyPlanning month={month} tasks={tasks} events={events} todayKey={todayKey} />
