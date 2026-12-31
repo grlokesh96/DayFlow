@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { formatTime, sectionIdForTask } from "@/lib/task-utils";
 import type { DaySectionId, DayTask } from "@/types/task";
+import { TaskIndicators } from "@/components/scheduling/task-indicators";
 
 export function DaySections({
   tasks,
@@ -123,6 +124,9 @@ export function DaySections({
                                     </span>
                                   </span>
                                 </button>
+                                <span className="hidden xl:inline-flex">
+                                  <TaskIndicators task={task} limit={1} />
+                                </span>
                                 <Badge tone={category.tone} className="hidden shrink-0 sm:inline-flex">
                                   {category.label}
                                 </Badge>

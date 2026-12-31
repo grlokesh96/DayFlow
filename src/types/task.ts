@@ -6,6 +6,35 @@ export type TaskPriority = "high" | "medium" | "low";
  */
 export type TaskSchedulingType = "fixed" | "flexible";
 
+/** Significant schedule changes that can be surfaced on task cards. */
+export type ScheduleChangeSource =
+  | "manual-drag"
+  | "manual-reschedule"
+  | "running-late"
+  | "carryover"
+  | "restore";
+
+export interface TaskCarryoverInfo {
+  /** First date this task was scheduled before any carryover. */
+  originalDate: string;
+  /** The date it was most recently carried away from. */
+  lastCarriedFromDate: string;
+  /** Most recent carryover timestamp. */
+  carriedAt: string;
+  /** Why the task moved, in plain language. */
+  reason: string;
+  /** Number of times this same task record has been carried over. */
+  count: number;
+}
+
+export interface TaskScheduleMarker {
+  source: ScheduleChangeSource;
+  at: string;
+  reason: string;
+  /** Delay reported by the user, when the marker came from I'm Running Late. */
+  delayMinutes?: number;
+}
+
 export type TaskStatus = "not-started" | "in-progress" | "completed" | "cancelled";
 
 /** Category ids are stable strings; custom categories store their own id. */
@@ -43,6 +72,10 @@ export interface DayTask {
   preferredTime?: DaySectionId | null;
   /** Additional details that don't belong in the description. */
   notes: string;
+  /** Carryover lineage; null/absent for tasks that have never moved this way. */
+  carryover?: TaskCarryoverInfo | null;
+  /** Latest schedule adjustment applied to this task (Phase 5). */
+  lastScheduleChange?: TaskScheduleMarker | null;
   /** ISO timestamp when status became completed, otherwise null. */
   completedAt: string | null;
   createdAt: string;

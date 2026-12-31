@@ -23,6 +23,38 @@ export { rankFlexibleTasks } from "./prioritization";
 export { evaluateDeadline } from "./deadline";
 export { detectFixedConflicts, capacityConflict } from "./conflicts";
 export {
+  proposeTaskMove,
+  proposeQuickMove,
+  snapToInterval,
+  isFixedForScheduling,
+} from "./movement";
+export {
+  proposeRunningLateAdjustment,
+  delayAnchorOptions,
+} from "./delay";
+export {
+  evaluateCarryoverCandidates,
+  previewCarryover,
+  executeCarryover,
+  nextCalendarDay,
+  nextWeekDay,
+  carryoverDeadlineCount,
+} from "./carryover";
+export {
+  createScheduleBatch,
+  readScheduleHistory,
+  appendScheduleHistory,
+  markScheduleBatchRestored,
+  restoreScheduleBatch,
+  snapshotTaskSchedule,
+} from "./history";
+export {
+  prepareScheduleApplication,
+  diffTaskSchedules,
+  withScheduleMarkers,
+  mutationsForTasks,
+} from "./change-utils";
+export {
   parseActivityBatch,
   materializeDrafts,
   draftDuration,
@@ -49,4 +81,15 @@ export type {
   ScheduleStats,
   TimeInterval,
   UnscheduledTaskPlan,
+  ScheduleChangeBatch,
+  ScheduleChangeSource,
+  ScheduleTaskChange,
+  TaskMoveProposal,
+  TaskMoveRequest,
+  TaskScheduleState,
+  DelayAdjustmentResult,
+  DelayRequest,
+  CarryoverOptions,
+  CarryoverPreview,
+  CarryoverPreviewItem,
 } from "../../types/scheduling";

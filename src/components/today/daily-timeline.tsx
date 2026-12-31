@@ -1,7 +1,22 @@
 "use client";
 
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  pointerWithin,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
 import { motion, useReducedMotion } from "framer-motion";
-import { Check, List, Rows3 } from "lucide-react";
+import { Check, GripVertical, List, Rows3, TimerReset } from "lucide-react";
 import { useMemo, useState } from "react";
 import { TONE_BLOCK_CLASSES, getCategory, priorityById } from "@/config/tasks";
 import { useCategories } from "@/hooks/use-categories";
@@ -17,10 +32,17 @@ import {
   formatDurationMinutes,
   formatTime,
   freeGaps,
+  minutesToTime,
+  schedulingDurationOf,
   timeToMinutes,
 } from "@/lib/task-utils";
-import type { AvailabilitySnapshot } from "@/types/scheduling";
+import { lunchInterval } from "@/lib/scheduling/availability";
+import type {
+  AvailabilitySnapshot,
+  SchedulingPreferences,
+} from "@/types/scheduling";
 import type { DayTask, NewTaskInput } from "@/types/task";
+import { TaskIndicators } from "@/components/scheduling/task-indicators";
 
 const HOUR_PX = 54;
 const TOTAL_PX = ((TIMELINE_END_MINUTES - TIMELINE_START_MINUTES) / 60) * HOUR_PX;
@@ -30,6 +52,103 @@ const HOURS = Array.from(
 );
 
 type TimelineView = "timeline" | "agenda";
+type DropState = "valid" | "reflow" | "invalid";
+
+function TimelineDropSlot({
+  minutes,
+  state,
+  active,
+}: {
+  minutes: number;
+  state: DropState;
+  active: boolean;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `slot-${minutes}`,
+    data: { minutes },
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      aria-hidden
+      className={cn(
+        "absolute inset-x-0 transition-colors",
+        active && state === "valid" && "bg-accent-soft/25",
+        active && state === "reflow" && "bg-butter-soft/35",
+        active && state === "invalid" && "bg-danger-soft/30",
+        active && isOver && state === "valid" && "ring-2 ring-inset ring-accent",
+        active && isOver && state === "reflow" && "ring-2 ring-inset ring-butter",
+        active && isOver && state === "invalid" && "ring-2 ring-inset ring-danger",
+      )}
+      style={{
+        top: ((minutes - TIMELINE_START_MINUTES) / 60) * HOUR_PX,
+        height: HOUR_PX / 2,
+        zIndex: 5,
+        pointerEvents: active ? "auto" : "none",
+      }}
+    />
+  );
+}
+
+function DraggableTaskShell({
+  task,
+  children,
+  className,
+  style,
+  label,
+  onOpen,
+  onKeyboardMove,
+}: {
+  task: DayTask;
+  children: React.ReactNode;
+  className: string;
+  style: React.CSSProperties;
+  label: string;
+  onOpen: () => void;
+  onKeyboardMove: (direction: -1 | 1) => void;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: `task-${task.id}`,
+    data: { taskId: task.id },
+    disabled: task.status === "completed",
+  });
+  return (
+    <motion.div
+      ref={setNodeRef}
+      className={cn(className, isDragging && "opacity-45")}
+      style={style}
+    >
+      <button
+        type="button"
+        onClick={onOpen}
+        onKeyDown={(event) => {
+          if (event.altKey && event.key === "ArrowUp") {
+            event.preventDefault();
+            onKeyboardMove(-1);
+          }
+          if (event.altKey && event.key === "ArrowDown") {
+            event.preventDefault();
+            onKeyboardMove(1);
+          }
+        }}
+        aria-label={label}
+        className="absolute inset-0 z-0 h-full w-full text-left"
+      >
+        {children}
+      </button>
+      <button
+        type="button"
+        aria-label={`Drag ${task.title}. Keyboard alternative: Alt plus up or down arrow.`}
+        title="Drag to reschedule"
+        {...attributes}
+        {...listeners}
+        className="absolute top-1 right-1 z-20 flex size-6 cursor-grab items-center justify-center rounded-md border border-border/60 bg-surface/85 text-foreground-muted shadow-paper transition hover:text-foreground active:cursor-grabbing"
+      >
+        <GripVertical className="size-3.5" aria-hidden />
+      </button>
+    </motion.div>
+  );
+}
 
 export function DailyTimeline({
   tasks,
@@ -41,6 +160,10 @@ export function DailyTimeline({
   onAdd,
   availability = null,
   minFreeGap = 15,
+  preferences,
+  onMoveRequest,
+  onKeyboardMove,
+  onRunningLate,
 }: {
   tasks: DayTask[];
   dateKey: string;
@@ -51,15 +174,99 @@ export function DailyTimeline({
   onAdd: (initial: Partial<NewTaskInput>) => void;
   availability?: AvailabilitySnapshot | null;
   minFreeGap?: number;
+  preferences: SchedulingPreferences;
+  onMoveRequest: (task: DayTask, startTime: string) => void;
+  onKeyboardMove: (task: DayTask, direction: -1 | 1) => void;
+  onRunningLate?: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const [categories] = useCategories();
   const [view, setView] = useState<TimelineView>("timeline");
-
+  const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
+  const [overMinutes, setOverMinutes] = useState<number | null>(null);
   const visibleTasks = useMemo(
     () => tasks.filter((t) => t.status !== "cancelled"),
     [tasks],
   );
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 250, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor),
+  );
+  const snapInterval = preferences.snapInterval === 30 ? 30 : 15;
+  const dropMinutes = useMemo(() => {
+    const values: number[] = [];
+    for (
+      let minute = TIMELINE_START_MINUTES;
+      minute < TIMELINE_END_MINUTES;
+      minute += snapInterval
+    ) {
+      values.push(minute);
+    }
+    return values;
+  }, [snapInterval]);
+  const dropStateFor = (
+    task: DayTask,
+    start: number,
+  ): DropState => {
+    const duration = schedulingDurationOf(task);
+    const end = start + duration;
+    if (start < TIMELINE_START_MINUTES || end > TIMELINE_END_MINUTES) {
+      return "invalid";
+    }
+    if (!preferences.allowOutsideAvailability) {
+      const dayStart = timeToMinutes(preferences.dayStart);
+      const dayEnd = timeToMinutes(preferences.dayEnd);
+      if (start < dayStart || end > dayEnd) return "invalid";
+      const lunch = lunchInterval(preferences);
+      if (lunch && start < lunch.end && end > lunch.start) return "invalid";
+      const withinWindow = availability?.windows.some(
+        (window) => start >= window.start && end <= window.end,
+      );
+      if (!withinWindow) return "invalid";
+    }
+    const otherTasks = visibleTasks.filter(
+      (item) => item.id !== task.id && item.status !== "cancelled",
+    );
+    let flexibleOverlap = false;
+    for (const other of otherTasks) {
+      const otherStart = timeToMinutes(other.startTime);
+      const otherEnd = timeToMinutes(other.endTime);
+      if (start < otherEnd && end > otherStart) {
+        const fixed =
+          other.status === "completed" ||
+          (other.schedulingType ?? "fixed") === "fixed";
+        if (fixed) return "invalid";
+        flexibleOverlap = true;
+      }
+    }
+    return flexibleOverlap ? "reflow" : "valid";
+  };
+
+  const handleDragStart = (event: DragStartEvent) => {
+    const taskId = event.active.data.current?.taskId as string | undefined;
+    setActiveTaskId(taskId ?? null);
+  };
+  const handleDragOver = (event: DragOverEvent) => {
+    const minutes = event.over?.data.current?.minutes as number | undefined;
+    setOverMinutes(minutes ?? null);
+  };
+  const handleDragEnd = (event: DragEndEvent) => {
+    const task =
+      visibleTasks.find(
+        (item) => item.id === event.active.data.current?.taskId,
+      ) ?? null;
+    const minutes = event.over?.data.current?.minutes as number | undefined;
+    setActiveTaskId(null);
+    setOverMinutes(null);
+    if (!task || minutes === undefined) return;
+    onMoveRequest(task, minutesToTime(minutes));
+  };
+
+  const activeTask =
+    visibleTasks.find((task) => task.id === activeTaskId) ?? null;
   const lanes = useMemo(() => computeTimelineLanes(visibleTasks), [visibleTasks]);
   const gaps = useMemo(() => freeGaps(tasks), [tasks]);
 
@@ -77,6 +284,17 @@ export function DailyTimeline({
   const topFor = (minutes: number) => ((minutes - TIMELINE_START_MINUTES) / 60) * HOUR_PX;
 
   return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={pointerWithin}
+      onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
+      onDragEnd={handleDragEnd}
+      onDragCancel={() => {
+        setActiveTaskId(null);
+        setOverMinutes(null);
+      }}
+    >
     <Card>
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
         <div>
@@ -94,6 +312,12 @@ export function DailyTimeline({
           {nowInWindow ? (
             <Button variant="ghost" size="sm" onClick={scrollToNow} className="text-clay hover:bg-clay-soft hover:text-clay">
               Now
+            </Button>
+          ) : null}
+          {onRunningLate ? (
+            <Button variant="secondary" size="sm" onClick={onRunningLate}>
+              <TimerReset aria-hidden />
+              I&apos;m running late
             </Button>
           ) : null}
           <div className="flex rounded-full border border-border bg-surface-muted/60 p-1" role="group" aria-label="Timeline view">
@@ -135,6 +359,9 @@ export function DailyTimeline({
           <li className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-clay" aria-hidden /> Happening now</li>
           <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm border border-dashed border-accent bg-accent-soft/50" aria-hidden /> Available in your hours</li>
           <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm border border-dashed border-border-strong" aria-hidden /> Free time — tap to add</li>
+          <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-butter-soft ring-1 ring-butter" aria-hidden /> Drop needs reflow</li>
+          <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-danger-soft ring-1 ring-danger" aria-hidden /> Invalid drop</li>
+          <li className="flex items-center gap-1.5"><GripVertical className="size-3" aria-hidden /> Drag the handle · Alt + ↑/↓</li>
         </ul>
 
         {view === "agenda" ? (
@@ -213,6 +440,46 @@ export function DailyTimeline({
                 </div>
               ))}
 
+              {dropMinutes.map((minutes) => (
+                <TimelineDropSlot
+                  key={`drop-${minutes}`}
+                  minutes={minutes}
+                  state={
+                    activeTask ? dropStateFor(activeTask, minutes) : "valid"
+                  }
+                  active={activeTask !== null}
+                />
+              ))}
+
+              {activeTask && overMinutes !== null ? (
+                <div
+                  aria-hidden
+                  className={cn(
+                    "pointer-events-none absolute right-1 left-1 z-20 rounded-lg border-2 border-dashed px-3 py-1.5 text-xs font-medium shadow-paper",
+                    dropStateFor(activeTask, overMinutes) === "invalid"
+                      ? "border-danger bg-danger-soft/80 text-danger"
+                      : dropStateFor(activeTask, overMinutes) === "reflow"
+                        ? "border-butter bg-butter-soft/85 text-butter"
+                        : "border-accent bg-accent-soft/85 text-accent",
+                  )}
+                  style={{
+                    top: topFor(overMinutes) + 2,
+                    height: Math.max(
+                      24,
+                      (schedulingDurationOf(activeTask) / 60) * HOUR_PX - 4,
+                    ),
+                  }}
+                >
+                  {formatTime(overMinutes)}–
+                  {formatTime(overMinutes + schedulingDurationOf(activeTask))}
+                  {dropStateFor(activeTask, overMinutes) === "invalid"
+                    ? " · Invalid"
+                    : dropStateFor(activeTask, overMinutes) === "reflow"
+                      ? " · Reflow needed"
+                      : " · Drop to review"}
+                </div>
+              ) : null}
+
               {gaps.map((gap) => {
                 const height = ((gap.end - gap.start) / 60) * HOUR_PX;
                 const isAvailable =
@@ -240,7 +507,11 @@ export function DailyTimeline({
                         ? "border-accent/60 bg-accent-soft/25 text-accent hover:bg-accent-soft/60"
                         : "border-border-strong/70 text-foreground-muted hover:border-accent hover:bg-accent-soft/50 hover:text-accent",
                     )}
-                    style={{ top: topFor(gap.start) + 2, height: Math.max(22, height - 4) }}
+                    style={{
+                      top: topFor(gap.start) + 2,
+                      height: Math.max(22, height - 4),
+                      pointerEvents: activeTask ? "none" : "auto",
+                    }}
                   >
                     {height >= 34 ? (
                       <span>
@@ -262,20 +533,20 @@ export function DailyTimeline({
                 const isCurrent =
                   isToday && nowMinutes !== null && start <= nowMinutes && nowMinutes < end && task.status !== "completed";
                 return (
-                  <motion.button
+                  <DraggableTaskShell
                     key={task.id}
-                    type="button"
-                    onClick={() => onOpen(task)}
-                    initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeOut" }}
-                    title={`${task.title} · ${formatTime(task.startTime)} – ${formatTime(task.endTime)} · ${category.label}`}
-                    aria-label={`${task.title}, ${formatTime(task.startTime)} to ${formatTime(task.endTime)}, ${category.label}${task.status === "completed" ? ", completed" : isCurrent ? ", happening now" : ""}`}
+                    task={task}
+                    label={`${task.title}, ${formatTime(task.startTime)} to ${formatTime(task.endTime)}, ${category.label}${task.status === "completed" ? ", completed" : isCurrent ? ", happening now" : ""}. Press Alt plus up or down to reschedule.`}
+                    onOpen={() => onOpen(task)}
+                    onKeyboardMove={(direction) => onKeyboardMove(task, direction)}
                     className={cn(
                       "absolute overflow-hidden rounded-lg border text-left shadow-paper transition hover:shadow-lifted",
                       TONE_BLOCK_CLASSES[category.tone].blockClass,
                       task.status === "completed" && "opacity-75",
                       isCurrent && "ring-2 ring-clay",
+                      task.carryover && "ring-1 ring-clay/60",
+                      task.lastScheduleChange?.source === "running-late" &&
+                        "ring-1 ring-butter/70",
                     )}
                     style={{
                       top: topFor(start) + 2,
@@ -285,7 +556,7 @@ export function DailyTimeline({
                     }}
                   >
                     <span className={cn("absolute inset-y-0 left-0 w-1.5", TONE_BLOCK_CLASSES[category.tone].barClass)} aria-hidden />
-                    <span className="relative flex h-full flex-col gap-0.5 py-1.5 pr-2 pl-3">
+                    <span className="relative flex h-full flex-col gap-0.5 py-1.5 pr-8 pl-3">
                       <span
                         className={cn(
                           "truncate text-[13px] leading-tight font-semibold text-foreground",
@@ -306,13 +577,18 @@ export function DailyTimeline({
                           {isCurrent ? " · Now" : ""}
                         </span>
                       ) : null}
+                      {height >= 92 ? (
+                        <span className="flex flex-wrap gap-1">
+                          <TaskIndicators task={task} limit={1} />
+                        </span>
+                      ) : null}
                     </span>
                     {task.status === "completed" && height >= 36 ? (
                       <span className="absolute right-1.5 bottom-1.5 flex size-4.5 items-center justify-center rounded-full bg-accent text-accent-foreground">
                         <Check className="size-3" aria-hidden />
                       </span>
                     ) : null}
-                  </motion.button>
+                  </DraggableTaskShell>
                 );
               })}
 
@@ -336,5 +612,31 @@ export function DailyTimeline({
         )}
       </CardContent>
     </Card>
+    <DragOverlay dropAnimation={null}>
+      {activeTask ? (
+        <div className="w-56 rounded-lg border border-accent bg-surface px-3 py-2 shadow-lifted">
+          <p className="truncate text-sm font-semibold text-foreground">
+            {activeTask.title}
+          </p>
+          <p className="mt-0.5 text-xs text-foreground-muted">
+            {overMinutes !== null
+              ? `${formatTime(overMinutes)}–${formatTime(overMinutes + schedulingDurationOf(activeTask))}`
+              : `${formatTime(activeTask.startTime)}–${formatTime(activeTask.endTime)}`}
+            {" · "}
+            {formatDurationMinutes(schedulingDurationOf(activeTask))}
+          </p>
+          {overMinutes !== null ? (
+            <p className="mt-0.5 text-[11px] font-medium text-accent">
+              {dropStateFor(activeTask, overMinutes) === "invalid"
+                ? "Invalid destination"
+                : dropStateFor(activeTask, overMinutes) === "reflow"
+                  ? "Drop to review reflow"
+                  : "Valid destination"}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </DragOverlay>
+    </DndContext>
   );
 }

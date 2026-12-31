@@ -1,9 +1,139 @@
 import type {
   DaySectionId,
   DayTask,
+  ScheduleChangeSource,
+  TaskCarryoverInfo,
   TaskPriority,
+  TaskScheduleMarker,
   TaskSchedulingType,
 } from "./task";
+
+export interface ScheduleTaskChange {
+  taskId: string;
+  title: string;
+  fromDate: string;
+  fromStart: string;
+  fromEnd: string;
+  toDate: string;
+  toStart: string;
+  toEnd: string;
+  reason: string;
+}
+
+/** Restorable subset of a task — never a second task record. */
+export interface TaskScheduleState {
+  id: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  estimatedMinutes: number | null;
+  status: DayTask["status"];
+  completedAt: string | null;
+  carryover: TaskCarryoverInfo | null;
+  lastScheduleChange: TaskScheduleMarker | null;
+}
+
+export interface ScheduleChangeBatch {
+  id: string;
+  source: ScheduleChangeSource;
+  reason: string;
+  changedAt: string;
+  dateKey: string;
+  changes: ScheduleTaskChange[];
+  /** Affected task states immediately before the change was applied. */
+  snapshot: TaskScheduleState[];
+  /** Set when this batch has later been restored. */
+  restoredAt?: string | null;
+}
+
+export interface TaskMoveRequest {
+  taskId: string;
+  /** Destination local date key. */
+  dateKey: string;
+  /** Destination 24-hour start. Duration is preserved unless endTime is set. */
+  startTime: string;
+  endTime?: string;
+  source: Extract<
+    ScheduleChangeSource,
+    "manual-drag" | "manual-reschedule" | "restore"
+  >;
+  reason?: string;
+  /** Explicit user action: fixed commitments may be moved manually, never reflowed. */
+  confirmedFixedMove?: boolean;
+}
+
+export interface TaskMoveProposal {
+  taskId: string;
+  source: TaskMoveRequest["source"];
+  sourceDateKey: string;
+  targetDateKey: string;
+  originalTasks: DayTask[];
+  proposedTasks: DayTask[];
+  changes: ScheduleTaskChange[];
+  affectedTaskIds: string[];
+  unscheduled: UnscheduledTaskPlan[];
+  conflicts: SchedulingConflict[];
+  canApply: boolean;
+  summary: string;
+}
+
+export interface DelayRequest {
+  dateKey: string;
+  delayMinutes: number;
+  /** Current-time anchor, or the start of a selected activity. */
+  anchorTaskId?: string | null;
+  nowMinutes?: number | null;
+}
+
+export interface DelayAdjustmentResult {
+  dateKey: string;
+  delayMinutes: number;
+  anchorTaskId: string | null;
+  anchorMinutes: number;
+  originalTasks: DayTask[];
+  proposedTasks: DayTask[];
+  affected: ScheduleTaskChange[];
+  unchanged: DayTask[];
+  unscheduled: UnscheduledTaskPlan[];
+  conflicts: SchedulingConflict[];
+  blocks: ScheduleBlock[];
+  freeSlots: TimeInterval[];
+  summary: string;
+}
+
+export interface CarryoverPreviewItem {
+  taskId: string;
+  title: string;
+  sourceDate: string;
+  targetDate: string;
+  startTime: string;
+  endTime: string;
+  durationMinutes: number;
+  priority: TaskPriority;
+  deadline: string | null;
+  /** True when moving would miss the deadline (the deadline is never changed). */
+  deadlineWarning: string | null;
+  /** False when no valid slot exists on the target date. */
+  canCarry: boolean;
+  reason: string;
+}
+
+export interface CarryoverPreview {
+  sourceDate: string;
+  targetDate: string;
+  items: CarryoverPreviewItem[];
+  proposedTasks: DayTask[];
+  canApply: boolean;
+}
+
+export interface CarryoverOptions {
+  taskIds: string[];
+  sourceDate: string;
+  targetDate: string;
+  reason: string;
+  /** Permit carrying past a deadline; the deadline itself is never changed. */
+  acknowledgeDeadline?: boolean;
+}
 
 /** A wall-clock interval in minutes from local midnight: [start, end). */
 export interface TimeInterval {
@@ -64,6 +194,8 @@ export interface SchedulingPreferences {
   /** Explicit escape hatch: schedule outside configured availability. */
   allowOutsideAvailability: boolean;
   defaultSchedulingType: TaskSchedulingType;
+  /** Drag-and-drop snap increment (Phase 5). */
+  snapInterval: 15 | 30;
 }
 
 export interface SchedulingInput {
@@ -209,3 +341,4 @@ export interface SchedulingResult {
   stats: ScheduleStats;
   warnings: string[];
 }
+export type { ScheduleChangeSource } from "./task";

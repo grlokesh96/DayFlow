@@ -36,6 +36,7 @@ export const DEFAULT_SCHEDULING_PREFERENCES: SchedulingPreferences = {
   deadlineWarningDays: 2,
   allowOutsideAvailability: false,
   defaultSchedulingType: "flexible",
+  snapInterval: 15,
 };
 
 function validTime(value: unknown, fallback: string): string {
@@ -220,6 +221,10 @@ export function sanitizeSchedulingPreferences(
       source.defaultSchedulingType === "flexible"
         ? source.defaultSchedulingType
         : defaults.defaultSchedulingType,
+    snapInterval:
+      source.snapInterval === 15 || source.snapInterval === 30
+        ? source.snapInterval
+        : defaults.snapInterval,
   };
 }
 

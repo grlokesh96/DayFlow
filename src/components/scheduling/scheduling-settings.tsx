@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import { ALL_DAYS, periodLabel } from "@/lib/scheduling/preferences";
 import type {
@@ -404,6 +405,25 @@ export function SchedulingSettings() {
               suffix="Minutes"
               onChange={(value) => update("preferredTaskDuration", value)}
             />
+            <Field
+              label="Drag-and-drop snapping"
+              htmlFor="pref-snap-interval"
+              hint="Also used by the keyboard move controls."
+            >
+              <Select
+                id="pref-snap-interval"
+                value={preferences.snapInterval}
+                onChange={(event) =>
+                  update(
+                    "snapInterval",
+                    Number(event.target.value) === 30 ? 30 : 15,
+                  )
+                }
+              >
+                <option value={15}>15-minute intervals</option>
+                <option value={30}>30-minute intervals</option>
+              </Select>
+            </Field>
             <NumberField
               id="pref-min-gap"
               label="Minimum free-time gap"

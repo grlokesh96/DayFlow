@@ -14,6 +14,7 @@ import {
 } from "@/lib/task-utils";
 import { cn } from "@/lib/utils";
 import type { DayTask } from "@/types/task";
+import { TaskIndicators } from "@/components/scheduling/task-indicators";
 
 export function UpcomingCard({
   next,
@@ -90,6 +91,7 @@ export function UpcomingCard({
               <Badge tone={category.tone}>{category.label}</Badge>
               <Badge tone={priority.badgeTone}>{priority.label} priority</Badge>
               {next.state === "current" ? <Badge tone="clay">Now</Badge> : null}
+              <TaskIndicators task={next.task} />
             </div>
             <Button variant="secondary" size="sm" onClick={() => onOpen(next.task)} className="self-start">
               View details
