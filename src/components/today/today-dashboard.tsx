@@ -1,63 +1,137 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  CalendarClock,
-  Feather,
-  HardDrive,
-  HeartPulse,
-  ListTodo,
-  Target,
-} from "lucide-react";
-import { useLocalStorage } from "@/hooks/use-local-storage";
-import { useNow } from "@/hooks/use-now";
+import { ChevronLeft, ChevronRight, HardDrive, Plus } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { SectionHeader } from "@/components/ui/section-header";
-import { Tooltip } from "@/components/ui/tooltip";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Input } from "@/components/ui/input";
+import { LoadingState } from "@/components/ui/loading-state";
+import { useNow } from "@/hooks/use-now";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { addTask, deleteTask, toggleTask, updateTask, useTasks } from "@/hooks/use-tasks";
 import { formatFullDate, greetingForHour } from "@/lib/date";
 import { STORAGE_KEYS } from "@/lib/storage";
+import {
+  addDaysToKey,
+  computeDayStats,
+  formatDateKey,
+  formatDateKeyLong,
+  getNextActivity,
+  isValidDateKey,
+  parseDateKey,
+  tasksForDate,
+  timeToMinutes,
+  type DayStats,
+} from "@/lib/task-utils";
 import { DEFAULT_PROFILE, type UserProfile } from "@/types/profile";
+import type { DayTask, NewTaskInput } from "@/types/task";
+import { DailyProgressCard } from "./daily-progress-card";
+import { DailyTimeline } from "./daily-timeline";
+import { DaySections } from "./day-sections";
+import { OverviewCards } from "./overview-cards";
 import { PaperSunrise } from "./paper-sunrise";
+import { PrioritiesCard } from "./priorities-card";
+import { TaskDetailsModal } from "./task-details-modal";
+import { TaskFormModal } from "./task-form-modal";
+import { UpcomingCard } from "./upcoming-card";
 
-function TimelineSkeleton() {
-  const rows = [
-    { time: "9:00", width: "w-3/5" },
-    { time: "11:00", width: "w-2/5" },
-    { time: "14:00", width: "w-1/2" },
-  ];
-  return (
-    <div aria-hidden className="flex flex-col gap-3">
-      {rows.map((row) => (
-        <div key={row.time} className="flex items-center gap-3">
-          <span className="w-10 shrink-0 text-xs text-foreground-muted">{row.time}</span>
-          <span className={cnBar(row.width)} />
-        </div>
-      ))}
-    </div>
-  );
+function motivationalMessage(stats: DayStats, isToday: boolean, hour: number): string {
+  if (!isToday) return "Plan this day ahead — add activities to the timeline below.";
+  if (stats.total === 0) return "Add your first activity below to shape the day.";
+  if (stats.completionPercent === 100) return "Everything is done. Enjoy the rest of your day.";
+  if (hour < 12) return "Make today meaningful. One task at a time.";
+  if (hour < 17) return "Keep going — finish what matters most next.";
+  if (hour < 21) return "Wind down well and close out the day's last items.";
+  return "Reflect on today, then rest well.";
 }
 
-function cnBar(width: string) {
-  return `h-9 ${width} rounded-lg bg-surface-muted/70`;
+interface FormState {
+  open: boolean;
+  editing: DayTask | null;
+  initial: Partial<NewTaskInput>;
 }
 
 export function TodayDashboard() {
   const reduceMotion = useReducedMotion();
   const now = useNow();
-  const [profile] = useLocalStorage<UserProfile>(
-    STORAGE_KEYS.profile,
-    DEFAULT_PROFILE,
+  const tasks = useTasks();
+  const [profile] = useLocalStorage<UserProfile>(STORAGE_KEYS.profile, DEFAULT_PROFILE);
+
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [formState, setFormState] = useState<FormState>({ open: false, editing: null, initial: {} });
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DayTask | null>(null);
+
+  const todayKey = now ? formatDateKey(now) : "";
+  const selectedDateKey = selectedKey ?? todayKey;
+  const isToday = selectedDateKey === todayKey && todayKey !== "";
+  const nowMinutes = now ? now.getHours() * 60 + now.getMinutes() : null;
+
+  const dayTasks = useMemo(
+    () => (selectedDateKey ? tasksForDate(tasks, selectedDateKey) : []),
+    [tasks, selectedDateKey],
   );
+  const stats = useMemo<DayStats | null>(
+    () =>
+      selectedDateKey && todayKey
+        ? computeDayStats(dayTasks, selectedDateKey, todayKey, nowMinutes)
+        : null,
+    [dayTasks, selectedDateKey, todayKey, nowMinutes],
+  );
+  const nextActivity = useMemo(
+    () =>
+      selectedDateKey && todayKey
+        ? getNextActivity(dayTasks, selectedDateKey, todayKey, nowMinutes)
+        : null,
+    [dayTasks, selectedDateKey, todayKey, nowMinutes],
+  );
+  const overdueIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!todayKey || !selectedDateKey) return ids;
+    for (const task of dayTasks) {
+      if (task.completed) continue;
+      if (selectedDateKey < todayKey) ids.add(task.id);
+      else if (isToday && nowMinutes !== null && timeToMinutes(task.endTime) <= nowMinutes) {
+        ids.add(task.id);
+      }
+    }
+    return ids;
+  }, [dayTasks, selectedDateKey, todayKey, isToday, nowMinutes]);
+
+  const detailsTask = selectedTaskId ? (tasks.find((t) => t.id === selectedTaskId) ?? null) : null;
+
+  if (!todayKey || !stats) {
+    return <LoadingState label="Loading your day" />;
+  }
 
   const name = profile.displayName.trim();
-  const greeting = now ? greetingForHour(now.getHours()) : "Welcome to your day";
-  const heading = name ? `${greeting}, ${name.split(/\s+/)[0]}` : greeting;
+  const hour = now?.getHours() ?? 9;
+  const greeting = greetingForHour(hour);
+  const heading = isToday
+    ? `${greeting}${name ? `, ${name.split(/\s+/)[0]}` : ""}!`
+    : new Intl.DateTimeFormat(undefined, { weekday: "long" }).format(parseDateKey(selectedDateKey));
+
+  const openAdd = (initial: Partial<NewTaskInput> = {}) => {
+    setSelectedTaskId(null);
+    setFormState({ open: true, editing: null, initial: { date: selectedDateKey, ...initial } });
+  };
+  const openEdit = (task: DayTask) => {
+    setSelectedTaskId(null);
+    setFormState({ open: true, editing: task, initial: {} });
+  };
+  const handleSave = (input: NewTaskInput) => {
+    if (formState.editing) {
+      updateTask(formState.editing.id, input);
+    } else {
+      addTask(input);
+    }
+    setFormState((prev) => ({ ...prev, open: false }));
+  };
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <motion.section
         aria-labelledby="today-heading"
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
@@ -67,8 +141,9 @@ export function TodayDashboard() {
       >
         <div className="grid items-center gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto]">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-foreground-muted">
-              {now ? formatFullDate(now) : " "}
+            <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground-muted">
+              {formatFullDate(now ?? parseDateKey(selectedDateKey))}
+              {!isToday ? <Badge tone="sky">Viewing {formatDateKeyLong(selectedDateKey)}</Badge> : null}
             </p>
             <h1
               id="today-heading"
@@ -77,124 +152,139 @@ export function TodayDashboard() {
               {heading}
             </h1>
             <p className="mt-3 max-w-xl leading-relaxed text-foreground-muted">
-              This is the first page of your planner. The layout, theme and
-              on-device storage are ready — your schedule, tasks and goals
-              fill in over the next phases.
+              {motivationalMessage(stats, isToday, hour)}
             </p>
-            <p className="mt-5 flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
+
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <Button variant="primary" onClick={() => openAdd()}>
+                <Plus aria-hidden />
+                Add activity
+              </Button>
+              <div className="flex items-center gap-1" role="group" aria-label="Change day">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={() => setSelectedKey(addDaysToKey(selectedDateKey, -1))}
+                  aria-label="Previous day"
+                >
+                  <ChevronLeft aria-hidden />
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSelectedKey(todayKey)}
+                  disabled={isToday}
+                  aria-disabled={isToday}
+                >
+                  Today
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={() => setSelectedKey(addDaysToKey(selectedDateKey, 1))}
+                  aria-label="Next day"
+                >
+                  <ChevronRight aria-hidden />
+                </Button>
+                <Input
+                  type="date"
+                  aria-label="Choose a day"
+                  value={selectedDateKey}
+                  onChange={(e) => {
+                    if (isValidDateKey(e.target.value)) setSelectedKey(e.target.value);
+                  }}
+                  className="w-40"
+                />
+              </div>
+            </div>
+
+            <p className="mt-4 flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
               <Badge tone="neutral">
                 <HardDrive className="size-3.5" aria-hidden />
                 Saved on this device
               </Badge>
-              <Badge tone="butter">Phase 1 foundation</Badge>
+              <span>
+                {stats.total} {stats.total === 1 ? "activity" : "activities"} · {formatDateKeyLong(selectedDateKey)}
+              </span>
             </p>
           </div>
           <PaperSunrise className="hidden w-64 shrink-0 md:block lg:w-72" />
         </div>
       </motion.section>
 
-      <section className="flex flex-col gap-4">
-        <SectionHeader
-          title="Your day"
-          description="Each section below is in place now and fills in as its module arrives. Nothing is faked in the meantime."
+      <OverviewCards stats={stats} />
+
+      <div className="grid items-start gap-5 xl:grid-cols-3">
+        <div className="min-w-0 xl:col-span-2">
+          <DailyTimeline
+            tasks={dayTasks}
+            dateKey={selectedDateKey}
+            isToday={isToday}
+            now={now}
+            onOpen={(task) => setSelectedTaskId(task.id)}
+            onToggle={(task) => toggleTask(task.id)}
+            onAdd={openAdd}
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <UpcomingCard
+            next={nextActivity}
+            isPastDay={selectedDateKey < todayKey}
+            onOpen={(task) => setSelectedTaskId(task.id)}
+          />
+          <DailyProgressCard stats={stats} />
+        </div>
+      </div>
+
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <PrioritiesCard
+          title={isToday ? "Today's priorities" : "Priorities for this day"}
+          tasks={dayTasks}
+          overdueIds={overdueIds}
+          onToggle={(task) => toggleTask(task.id)}
+          onOpen={(task) => setSelectedTaskId(task.id)}
+          onAdd={() => openAdd()}
         />
+        <DaySections
+          tasks={dayTasks}
+          onToggle={(task) => toggleTask(task.id)}
+          onOpen={(task) => setSelectedTaskId(task.id)}
+        />
+      </div>
 
-        <div className="grid gap-5 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div>
-                <CardTitle>Schedule</CardTitle>
-                <p className="mt-1 text-sm text-foreground-muted">Today, hour by hour</p>
-              </div>
-              <Badge tone="butter">Coming next phase</Badge>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
-              <TimelineSkeleton />
-              <EmptyState
-                icon={CalendarClock}
-                title="No schedule yet"
-                description="Your daily timeline arrives with the scheduling work in the next phase."
-              />
-            </CardContent>
-          </Card>
+      <TaskFormModal
+        open={formState.open}
+        onClose={() => setFormState((prev) => ({ ...prev, open: false }))}
+        editingTask={formState.editing}
+        initialValues={formState.initial}
+        onSave={handleSave}
+      />
 
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div>
-                <CardTitle>Tasks</CardTitle>
-                <p className="mt-1 text-sm text-foreground-muted">What needs doing today</p>
-              </div>
-              <Badge tone="butter">Coming next phase</Badge>
-            </CardHeader>
-            <CardContent>
-              <EmptyState
-                icon={ListTodo}
-                title="Nothing captured yet"
-                description="Quick add and your task list arrive together in the next phase."
-              />
-            </CardContent>
-          </Card>
-        </div>
+      <TaskDetailsModal
+        task={detailsTask}
+        overdue={detailsTask ? overdueIds.has(detailsTask.id) : false}
+        onClose={() => setSelectedTaskId(null)}
+        onEdit={openEdit}
+        onToggle={(task) => toggleTask(task.id)}
+        onDeleteRequest={(task) => setDeleteTarget(task)}
+      />
 
-        <div className="grid gap-5 md:grid-cols-3">
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div>
-                <CardTitle>Goals</CardTitle>
-                <p className="mt-1 text-sm text-foreground-muted">What you are working toward</p>
-              </div>
-              <Badge tone="neutral">Planned</Badge>
-            </CardHeader>
-            <CardContent>
-              <EmptyState
-                icon={Target}
-                title="No goals set yet"
-                description="Goals and progress arrive in a later phase."
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div>
-                <CardTitle>Health</CardTitle>
-                <p className="mt-1 text-sm text-foreground-muted">Energy for the day</p>
-              </div>
-              <Badge tone="neutral">Planned</Badge>
-            </CardHeader>
-            <CardContent>
-              <EmptyState
-                icon={HeartPulse}
-                title="Nothing logged yet"
-                description="Health tracking arrives in a later phase."
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex-row items-start justify-between gap-3">
-              <div>
-                <CardTitle>Journal</CardTitle>
-                <p className="mt-1 text-sm text-foreground-muted">A moment to reflect</p>
-              </div>
-              <Badge tone="neutral">Planned</Badge>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <p className="font-display text-lg leading-relaxed text-foreground italic">
-                “What would make today feel complete?”
-              </p>
-              <Tooltip label="Journaling arrives in a later phase" side="top">
-                <span className="inline-flex">
-                  <Button variant="secondary" disabled>
-                    <Feather aria-hidden />
-                    Start journaling
-                  </Button>
-                </span>
-              </Tooltip>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) deleteTask(deleteTarget.id);
+          setDeleteTarget(null);
+          setSelectedTaskId(null);
+        }}
+        title="Delete this activity?"
+        description={
+          deleteTarget
+            ? `“${deleteTarget.title}” (${formatDateKeyLong(deleteTarget.date)}) will be removed from your timeline.`
+            : ""
+        }
+        confirmLabel="Delete activity"
+      />
     </div>
   );
 }
