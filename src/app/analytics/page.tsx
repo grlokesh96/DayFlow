@@ -1,5 +1,2 @@
-import { SectionPlaceholder } from "@/components/features/section-placeholder";
-
-export default function AnalyticsPage() {
-  return <SectionPlaceholder itemId="analytics" />;
-}
+import { AnalyticsPage } from "@/components/analytics/analytics-page";
+export default function AnalyticsRoutePage(){ return <AnalyticsPage />; }
