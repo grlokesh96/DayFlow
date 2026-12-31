@@ -23,10 +23,12 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { Select } from "@/components/ui/select";
 import { SuccessToast } from "@/components/ui/toast";
 import { TaskDetailsModal } from "@/components/today/task-details-modal";
+import { RescheduleTaskModal } from "@/components/scheduling/reschedule-task-modal";
 import { TaskFormModal } from "@/components/today/task-form-modal";
 import { useCategories } from "@/hooks/use-categories";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { useNow } from "@/hooks/use-now";
+import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import {
   addTask,
   deleteTask,
@@ -94,7 +96,9 @@ export function TasksPage() {
 
   const [formState, setFormState] = useState<FormState>({ open: false, editing: null, initial: {} });
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  const [rescheduleTaskId, setRescheduleTaskId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DayTask | null>(null);
+  const [schedulingPreferences] = useSchedulingPreferences();
   const [toast, setToast] = useState<string | null>(null);
 
   const todayKey = now ? formatDateKey(now) : "";
@@ -487,6 +491,23 @@ export function TasksPage() {
         onToggle={(task) => toggleTask(task.id)}
         onDeleteRequest={(task) => setDeleteTarget(task)}
         onStatusChange={(task, status) => setTaskStatus(task.id, status)}
+        onReschedule={(task) => {
+          setSelectedTaskId(null);
+          setRescheduleTaskId(task.id);
+        }}
+      />
+
+      <RescheduleTaskModal
+        open={rescheduleTaskId !== null}
+        task={
+          rescheduleTaskId
+            ? (tasks.find((task) => task.id === rescheduleTaskId) ?? null)
+            : null
+        }
+        tasks={tasks}
+        preferences={schedulingPreferences}
+        onClose={() => setRescheduleTaskId(null)}
+        onApplied={(message) => setToast(message)}
       />
 
       <ConfirmDialog

@@ -5,8 +5,10 @@ import {
   ChevronLeft,
   ChevronRight,
   HardDrive,
+  History,
   Plus,
   Sparkles,
+  TimerReset,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -15,9 +17,19 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useNow } from "@/hooks/use-now";
+import { useScheduleHistory } from "@/hooks/use-schedule-history";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { addTask, deleteTask, setTaskStatus, toggleTask, updateTask, useTasks } from "@/hooks/use-tasks";
+import {
+  addTask,
+  applyTaskScheduleMutations,
+  deleteTask,
+  getTasksSnapshot,
+  setTaskStatus,
+  toggleTask,
+  updateTask,
+  useTasks,
+} from "@/hooks/use-tasks";
 import { SuccessToast } from "@/components/ui/toast";
 import { formatFullDate, greetingForHour } from "@/lib/date";
 import { STORAGE_KEYS } from "@/lib/storage";
@@ -27,16 +39,33 @@ import {
   formatDateKey,
   formatDateKeyLong,
   getNextActivity,
+  isDeadlineOverdue,
   isOpenTask,
   isValidDateKey,
+  minutesToTime,
   parseDateKey,
   tasksForDate,
   timeToMinutes,
   type DayStats,
 } from "@/lib/task-utils";
 import { PlanMyDayModal } from "@/components/scheduling/plan-my-day-modal";
-import { calculateAvailability } from "@/lib/scheduling";
+import { RescheduleTaskModal } from "@/components/scheduling/reschedule-task-modal";
+import { RunningLateModal } from "@/components/scheduling/running-late-modal";
+import { CarryoverDialog } from "@/components/scheduling/carryover-dialog";
+import { ScheduleHistoryModal } from "@/components/scheduling/schedule-history-modal";
+import { SchedulePreviewModal } from "@/components/scheduling/schedule-preview-modal";
+import {
+  appendScheduleHistory,
+  calculateAvailability,
+  evaluateCarryoverCandidates,
+  prepareScheduleApplication,
+  proposeTaskMove,
+} from "@/lib/scheduling";
 import { DEFAULT_PROFILE, type UserProfile } from "@/types/profile";
+import type {
+  DelayAdjustmentResult,
+  TaskMoveProposal,
+} from "@/types/scheduling";
 import type { DayTask, NewTaskInput } from "@/types/task";
 import { DailyProgressCard } from "./daily-progress-card";
 import { DailyTimeline } from "./daily-timeline";
@@ -77,6 +106,17 @@ export function TodayDashboard() {
   const [deleteTarget, setDeleteTarget] = useState<DayTask | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
+  const [runningLateOpen, setRunningLateOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [rescheduleTaskId, setRescheduleTaskId] = useState<string | null>(null);
+  const [moveProposal, setMoveProposal] = useState<TaskMoveProposal | null>(null);
+  const [pendingDelay, setPendingDelay] =
+    useState<DelayAdjustmentResult | null>(null);
+  const [carryoverState, setCarryoverState] = useState<{
+    taskIds: string[];
+    reason: string;
+  } | null>(null);
+  const [scheduleHistory] = useScheduleHistory();
 
   const todayKey = now ? formatDateKey(now) : "";
   const selectedDateKey = selectedKey ?? todayKey;
@@ -118,6 +158,7 @@ export function TodayDashboard() {
     if (!todayKey || !selectedDateKey) return ids;
     for (const task of dayTasks) {
       if (!isOpenTask(task)) continue;
+      if (isDeadlineOverdue(task, todayKey)) ids.add(task.id);
       if (selectedDateKey < todayKey) ids.add(task.id);
       else if (isToday && nowMinutes !== null && timeToMinutes(task.endTime) <= nowMinutes) {
         ids.add(task.id);
@@ -125,6 +166,15 @@ export function TodayDashboard() {
     }
     return ids;
   }, [dayTasks, selectedDateKey, todayKey, isToday, nowMinutes]);
+
+  const carryoverCandidates = useMemo(() => {
+    if (!selectedDateKey || !todayKey || selectedDateKey > todayKey) return [];
+    return evaluateCarryoverCandidates(
+      tasks,
+      selectedDateKey,
+      isToday ? nowMinutes : 23 * 60 + 59,
+    );
+  }, [tasks, selectedDateKey, todayKey, isToday, nowMinutes]);
 
   const detailsTask = selectedTaskId ? (tasks.find((t) => t.id === selectedTaskId) ?? null) : null;
 
@@ -159,6 +209,117 @@ export function TodayDashboard() {
   };
 
   const displayTasks = dayTasks.filter((t) => t.status !== "cancelled");
+  const rescheduleTask = rescheduleTaskId
+    ? (tasks.find((task) => task.id === rescheduleTaskId) ?? null)
+    : null;
+
+  const openMovePreview = (
+    task: DayTask,
+    startTime: string,
+    source: "manual-drag" | "manual-reschedule" = "manual-drag",
+  ) => {
+    setMoveProposal(
+      proposeTaskMove(
+        tasks,
+        {
+          taskId: task.id,
+          dateKey: task.date,
+          startTime,
+          source,
+          reason:
+            source === "manual-drag"
+              ? "Dragged to a new time on the timeline."
+              : "Moved with the keyboard controls.",
+          confirmedFixedMove: true,
+        },
+        schedulingPreferences,
+      ),
+    );
+  };
+
+  const handleKeyboardMove = (task: DayTask, direction: -1 | 1) => {
+    const step = schedulingPreferences.snapInterval === 30 ? 30 : 15;
+    const current = timeToMinutes(task.startTime);
+    const snapped = Math.round(current / step) * step;
+    const next = Math.max(
+      5 * 60,
+      Math.min(23 * 60 - 1, snapped + direction * step),
+    );
+    openMovePreview(task, minutesToTime(next), "manual-reschedule");
+  };
+
+  const applyMoveProposal = () => {
+    if (!moveProposal || !moveProposal.canApply) return;
+    const reason =
+      moveProposal.source === "manual-drag"
+        ? "Dragged to a new time on the timeline."
+        : "Moved with the keyboard controls.";
+    const prepared = prepareScheduleApplication({
+      beforeTasks: tasks,
+      proposedTasks: moveProposal.proposedTasks,
+      changedTaskIds: moveProposal.changes.map((change) => change.taskId),
+      source: moveProposal.source,
+      reason,
+      dateKey: moveProposal.targetDateKey,
+    });
+    applyTaskScheduleMutations(prepared.mutations);
+    appendScheduleHistory(prepared.batch);
+    setToast(
+      moveProposal.changes.length > 1
+        ? `Schedule updated — ${moveProposal.changes.length} activities moved, fixed commitments preserved.`
+        : "Activity rescheduled.",
+    );
+    setMoveProposal(null);
+  };
+
+  const openCarryover = (taskIds: string[], reason: string) => {
+    setCarryoverState({ taskIds, reason });
+  };
+
+  const handleCarryoverRequested = (
+    taskIds: string[],
+    proposal: DelayAdjustmentResult,
+  ) => {
+    setPendingDelay(proposal);
+    setRunningLateOpen(false);
+    openCarryover(
+      taskIds,
+      `Running ${proposal.delayMinutes} minutes late left no room for this work.`,
+    );
+  };
+
+  const handleCarryoverApplied = (message: string) => {
+    if (pendingDelay) {
+      const latest = getTasksSnapshot();
+      const affectedIds = new Set(
+        pendingDelay.affected.map((change) => change.taskId),
+      );
+      // Only apply the delay to activities that were adjusted. Tasks just
+      // carried to another day keep their new date and time.
+      const proposed = latest.map((task) =>
+        affectedIds.has(task.id)
+          ? (pendingDelay.proposedTasks.find(
+              (item) => item.id === task.id,
+            ) ?? task)
+          : task,
+      );
+      const prepared = prepareScheduleApplication({
+        beforeTasks: latest,
+        proposedTasks: proposed,
+        changedTaskIds: [...affectedIds],
+        source: "running-late",
+        reason: `Adjusted for a ${pendingDelay.delayMinutes}-minute delay after carryover.`,
+        dateKey: pendingDelay.dateKey,
+        delayMinutes: pendingDelay.delayMinutes,
+      });
+      applyTaskScheduleMutations(prepared.mutations);
+      appendScheduleHistory(prepared.batch);
+      message = `${message} Remaining activities were adjusted for the delay.`;
+    }
+    setPendingDelay(null);
+    setCarryoverState(null);
+    setToast(message);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -193,6 +354,26 @@ export function TodayDashboard() {
               <Button variant="secondary" onClick={() => setPlanOpen(true)}>
                 <Sparkles aria-hidden />
                 Plan my day
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => setRunningLateOpen(true)}
+              >
+                <TimerReset aria-hidden />
+                I&apos;m running late
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setHistoryOpen(true)}
+                aria-label="Open schedule history"
+              >
+                <History aria-hidden />
+                History
+                {scheduleHistory.length > 0 ? (
+                  <span className="rounded-full bg-surface-muted px-1.5 text-[11px] text-foreground-muted">
+                    {scheduleHistory.length}
+                  </span>
+                ) : null}
               </Button>
               <div className="flex items-center gap-1" role="group" aria-label="Change day">
                 <Button
@@ -248,6 +429,32 @@ export function TodayDashboard() {
 
       <OverviewCards stats={stats} />
 
+      {carryoverCandidates.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-clay/30 bg-clay-soft/45 px-5 py-4">
+          <TimerReset className="size-5 shrink-0 text-clay" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-foreground">
+              {carryoverCandidates.length} unfinished {carryoverCandidates.length === 1 ? "activity" : "activities"} need{carryoverCandidates.length === 1 ? "s" : ""} a new time
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-foreground-muted">
+              Review carryover to move the same task records to another day. Deadlines are never changed automatically.
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              openCarryover(
+                carryoverCandidates.map((task) => task.id),
+                "Carry over unfinished activities to a day with availability.",
+              )
+            }
+          >
+            Review carryover
+          </Button>
+        </div>
+      ) : null}
+
       <div className="grid items-start gap-5 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <DailyTimeline
@@ -260,6 +467,12 @@ export function TodayDashboard() {
             onAdd={openAdd}
             availability={availability}
             minFreeGap={schedulingPreferences.minFreeGap}
+            preferences={schedulingPreferences}
+            onMoveRequest={(task, startTime) =>
+              openMovePreview(task, startTime, "manual-drag")
+            }
+            onKeyboardMove={handleKeyboardMove}
+            onRunningLate={() => setRunningLateOpen(true)}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
@@ -288,6 +501,97 @@ export function TodayDashboard() {
         />
       </div>
 
+      <RunningLateModal
+        open={runningLateOpen}
+        onClose={() => setRunningLateOpen(false)}
+        dateKey={selectedDateKey}
+        isToday={isToday}
+        nowMinutes={isToday ? nowMinutes : null}
+        tasks={tasks}
+        preferences={schedulingPreferences}
+        onApplied={(message) => setToast(message)}
+        onCarryoverRequested={handleCarryoverRequested}
+      />
+
+      <SchedulePreviewModal
+        open={moveProposal !== null}
+        onClose={() => setMoveProposal(null)}
+        title="Review schedule change"
+        description={
+          moveProposal
+            ? `${moveProposal.summary} Fixed activities are preserved during reflow.`
+            : ""
+        }
+        dateKeys={[
+          ...new Set(
+            [
+              moveProposal?.sourceDateKey,
+              moveProposal?.targetDateKey,
+            ].filter((value): value is string => Boolean(value)),
+          ),
+        ]}
+        originalTasks={moveProposal?.originalTasks ?? []}
+        proposedTasks={moveProposal?.proposedTasks ?? []}
+        changes={moveProposal?.changes ?? []}
+        unscheduled={moveProposal?.unscheduled ?? []}
+        conflicts={moveProposal?.conflicts ?? []}
+        canApply={moveProposal?.canApply ?? false}
+        applyLabel="Apply changes"
+        onApply={applyMoveProposal}
+        onRegenerate={() => {
+          if (moveProposal) {
+            const task = tasks.find(
+              (item) => item.id === moveProposal.taskId,
+            );
+            if (task) {
+              openMovePreview(
+                task,
+                moveProposal.proposedTasks.find(
+                  (item) => item.id === task.id,
+                )?.startTime ?? task.startTime,
+                moveProposal.source === "manual-drag"
+                  ? "manual-drag"
+                  : "manual-reschedule",
+              );
+            }
+          }
+        }}
+        onRestore={() => setMoveProposal(null)}
+        restoreLabel="Restore previous schedule"
+        footerNote="Applying records a restorable entry in schedule history. Fixed activities are never moved automatically during reflow."
+      />
+
+      <RescheduleTaskModal
+        open={rescheduleTaskId !== null}
+        task={rescheduleTask}
+        tasks={tasks}
+        preferences={schedulingPreferences}
+        onClose={() => setRescheduleTaskId(null)}
+        onApplied={(message) => setToast(message)}
+      />
+
+      <CarryoverDialog
+        open={carryoverState !== null}
+        tasks={tasks}
+        sourceDate={selectedDateKey}
+        taskIds={carryoverState?.taskIds ?? []}
+        reason={
+          carryoverState?.reason ?? "Carry over unfinished activities."
+        }
+        preferences={schedulingPreferences}
+        onClose={() => {
+          setCarryoverState(null);
+          setPendingDelay(null);
+        }}
+        onApplied={handleCarryoverApplied}
+      />
+
+      <ScheduleHistoryModal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        onRestored={(message) => setToast(message)}
+      />
+
       <PlanMyDayModal
         open={planOpen}
         onClose={() => setPlanOpen(false)}
@@ -315,6 +619,10 @@ export function TodayDashboard() {
         onToggle={(task) => toggleTask(task.id)}
         onDeleteRequest={(task) => setDeleteTarget(task)}
         onStatusChange={(task, status) => setTaskStatus(task.id, status)}
+        onReschedule={(task) => {
+          setSelectedTaskId(null);
+          setRescheduleTaskId(task.id);
+        }}
       />
 
       <ConfirmDialog

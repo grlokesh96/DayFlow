@@ -2,7 +2,10 @@ import { TASK_PRIORITIES, TASK_STATUSES } from "@/config/tasks";
 import type {
   DaySectionId,
   DayTask,
+  ScheduleChangeSource,
+  TaskCarryoverInfo,
   TaskPriority,
+  TaskScheduleMarker,
   TaskStatus,
 } from "@/types/task";
 
@@ -143,6 +146,82 @@ export function sectionIdForTask(task: DayTask): DaySectionId {
   return "night";
 }
 
+const SCHEDULE_CHANGE_SOURCES = new Set<ScheduleChangeSource>([
+  "manual-drag",
+  "manual-reschedule",
+  "running-late",
+  "carryover",
+  "restore",
+]);
+
+function sanitizeCarryover(raw: unknown): TaskCarryoverInfo | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const value = raw as Record<string, unknown>;
+  const originalDate =
+    typeof value.originalDate === "string" && isValidDateKey(value.originalDate)
+      ? value.originalDate
+      : null;
+  const lastCarriedFromDate =
+    typeof value.lastCarriedFromDate === "string" &&
+    isValidDateKey(value.lastCarriedFromDate)
+      ? value.lastCarriedFromDate
+      : null;
+  if (!originalDate || !lastCarriedFromDate) return null;
+  return {
+    originalDate,
+    lastCarriedFromDate,
+    carriedAt:
+      typeof value.carriedAt === "string" ? value.carriedAt : "",
+    reason:
+      typeof value.reason === "string"
+        ? value.reason.slice(0, 300)
+        : "Carried over",
+    count:
+      typeof value.count === "number" &&
+      Number.isFinite(value.count) &&
+      value.count > 0
+        ? Math.min(365, Math.round(value.count))
+        : 1,
+  };
+}
+
+function sanitizeScheduleMarker(raw: unknown): TaskScheduleMarker | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const value = raw as Record<string, unknown>;
+  if (
+    typeof value.source !== "string" ||
+    !SCHEDULE_CHANGE_SOURCES.has(value.source as ScheduleChangeSource)
+  ) {
+    return null;
+  }
+  return {
+    source: value.source as ScheduleChangeSource,
+    at: typeof value.at === "string" ? value.at : "",
+    reason:
+      typeof value.reason === "string"
+        ? value.reason.slice(0, 300)
+        : "Schedule updated",
+    delayMinutes:
+      typeof value.delayMinutes === "number" &&
+      Number.isFinite(value.delayMinutes) &&
+      value.delayMinutes > 0
+        ? Math.min(24 * 60, Math.round(value.delayMinutes))
+        : undefined,
+  };
+}
+
+/** True when an open task's explicit deadline has passed. */
+export function isDeadlineOverdue(
+  task: DayTask,
+  todayKey: string,
+): boolean {
+  return (
+    isOpenTask(task) &&
+    task.deadline !== null &&
+    task.deadline < todayKey
+  );
+}
+
 /**
  * Validate untrusted stored data; anything malformed is dropped/defaulted.
  * Migrates Phase 2 records: `completed: boolean` becomes `status`, and the
@@ -214,6 +293,9 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
         ? Math.round(t.estimatedMinutes)
         : null;
 
+    const carryover = sanitizeCarryover(t.carryover);
+    const lastScheduleChange = sanitizeScheduleMarker(t.lastScheduleChange);
+
     result.push({
       id,
       title,
@@ -235,6 +317,8 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
       schedulingType,
       preferredTime,
       notes,
+      carryover,
+      lastScheduleChange,
       completedAt:
         status === "completed"
           ? typeof t.completedAt === "string"
@@ -311,6 +395,7 @@ export function computeDayStats(
 
   const isOverdue = (t: DayTask) => {
     if (!isOpenTask(t)) return false;
+    if (isDeadlineOverdue(t, todayKey)) return true;
     if (dateKey < todayKey) return true;
     if (dateKey === todayKey && nowMinutes !== null) {
       return timeToMinutes(t.endTime) <= nowMinutes;

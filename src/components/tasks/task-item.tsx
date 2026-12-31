@@ -18,6 +18,7 @@ import {
 } from "@/lib/task-utils";
 import { NEXT_PRIORITY, type TaskView } from "@/lib/task-filters";
 import type { CategoryDefinition, DayTask } from "@/types/task";
+import { TaskIndicators } from "@/components/scheduling/task-indicators";
 
 interface TaskItemProps {
   task: DayTask;
@@ -127,6 +128,7 @@ export function TaskItem({
       </Badge>
       <Badge tone={status.badgeTone}>{status.label}</Badge>
       {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+      <TaskIndicators task={task} limit={2} />
       {task.deadline && !completed && !cancelled ? (
         <Badge tone="neutral">
           <Flag className="size-3" aria-hidden />

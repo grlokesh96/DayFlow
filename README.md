@@ -7,9 +7,10 @@ entirely in the browser: no account, no backend, no cloud database. Phase 1
 establishes the foundation — architecture, design system, theme management,
 app layout and the Today dashboard shell. Phase 2 adds the daily dashboard and
 timeline, Phase 3 adds task management and natural-language input, and Phase 4
-adds deterministic intelligent scheduling. Feature modules (calendar, goals,
-health, money, family, books, journal, analytics) arrive in later phases and
-are shown as honest placeholders for now.
+adds deterministic intelligent scheduling, and Phase 5 adds adaptive
+scheduling through drag-and-drop, running-late adjustments and carryover.
+Feature modules (calendar, goals, health, money, family, books, journal,
+analytics) arrive in later phases and are shown as honest placeholders for now.
 
 ## Plan My Day (Phase 4)
 
@@ -28,6 +29,18 @@ live in **Settings → Intelligent scheduling**.
 See [docs/phase4-scheduling.md](docs/phase4-scheduling.md) for the engine
 architecture, allocation algorithm, examples, conflict behavior, and known
 limitations.
+
+## Adaptive scheduling (Phase 5)
+
+Drag activities by their handles to reschedule with 15- or 30-minute snapping,
+valid/invalid destination previews, flexible-work reflow, and accessible
+keyboard/dialog alternatives. **I'm running late** proposes a delay-aware
+schedule around fixed commitments. Incomplete work can be carried to another
+day without losing metadata or creating duplicates. Every significant change
+is recorded locally in **History**, where a previous schedule can be restored.
+
+See [docs/phase5-adaptive-scheduling.md](docs/phase5-adaptive-scheduling.md)
+for the data model, scheduling logic, screenshots and manual verification.
 
 ## Run locally
 
@@ -61,6 +74,8 @@ Lucide icons. All persistence goes through `src/lib/storage.ts`
 - `src/components/theme` — provider, pre-paint script, toggle
 - `src/components/today` — Today dashboard shell
 - `src/components/settings` — profile, appearance and reset controls
+- `src/components/scheduling` — Plan My Day, delay, carryover, reschedule and history
+- `src/lib/scheduling` — deterministic allocation, movement, delay, carryover and history
 - `src/config`, `src/types`, `src/hooks`, `src/lib` — navigation config,
   shared types, hooks and utilities (storage, dates, class names)
 

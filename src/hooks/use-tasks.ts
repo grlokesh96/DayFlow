@@ -166,6 +166,69 @@ export interface TaskScheduleUpdate {
   endTime: string;
 }
 
+export interface TaskScheduleMutation {
+  id: string;
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+  estimatedMinutes?: number | null;
+  status?: TaskStatus;
+  completedAt?: string | null;
+  carryover?: DayTask["carryover"];
+  lastScheduleChange?: DayTask["lastScheduleChange"];
+}
+
+/**
+ * Atomically apply approved manual moves, delays, carryovers and restores.
+ * Unknown ids are ignored, so a stale proposal never creates duplicate tasks.
+ */
+export function applyTaskScheduleMutations(
+  mutations: TaskScheduleMutation[],
+): number {
+  ensureInitialized();
+  if (mutations.length === 0) return 0;
+  const byId = new Map(mutations.map((mutation) => [mutation.id, mutation]));
+  const stamp = new Date().toISOString();
+  let changed = 0;
+  const next = (cachedTasks ?? []).map((task) => {
+    const mutation = byId.get(task.id);
+    if (!mutation) return task;
+    const merged: DayTask = {
+      ...task,
+      date: mutation.date ?? task.date,
+      startTime: mutation.startTime ?? task.startTime,
+      endTime: mutation.endTime ?? task.endTime,
+      estimatedMinutes:
+        mutation.estimatedMinutes === undefined
+          ? task.estimatedMinutes
+          : mutation.estimatedMinutes,
+      status: mutation.status ?? task.status,
+      completedAt:
+        mutation.completedAt === undefined
+          ? task.completedAt
+          : mutation.completedAt,
+      carryover:
+        mutation.carryover === undefined ? task.carryover : mutation.carryover,
+      lastScheduleChange:
+        mutation.lastScheduleChange === undefined
+          ? task.lastScheduleChange
+          : mutation.lastScheduleChange,
+      updatedAt: stamp,
+    };
+    const didChange =
+      merged.date !== task.date ||
+      merged.startTime !== task.startTime ||
+      merged.endTime !== task.endTime ||
+      merged.status !== task.status ||
+      merged.carryover !== task.carryover ||
+      merged.lastScheduleChange !== task.lastScheduleChange;
+    if (didChange) changed += 1;
+    return didChange ? merged : task;
+  });
+  if (changed > 0) commit(next);
+  return changed;
+}
+
 /**
  * Apply an approved scheduling proposal in one atomic write.
  * Fixed activities and tasks absent from the proposal are untouched.
@@ -209,6 +272,12 @@ export function addTasks(inputs: NewTaskInput[]): DayTask[] {
   }));
   if (created.length > 0) commit([...(cachedTasks ?? []), ...created]);
   return created;
+}
+
+/** Read the latest in-memory task list outside React event handlers. */
+export function getTasksSnapshot(): DayTask[] {
+  ensureInitialized();
+  return [...(cachedTasks ?? [])];
 }
 
 /** Subscribe the calling component to the whole task list. */

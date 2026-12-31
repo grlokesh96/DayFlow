@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { formatTime, timeToMinutes } from "@/lib/task-utils";
 import type { DayTask } from "@/types/task";
+import { TaskIndicators } from "@/components/scheduling/task-indicators";
 
 export function sortByPriority(tasks: DayTask[]): DayTask[] {
   return [...tasks].sort((a, b) => {
@@ -99,9 +100,12 @@ export function PrioritiesCard({
                     >
                       {task.title}
                     </span>
-                    <span className="block text-xs text-foreground-muted">
-                      {formatTime(task.startTime)} – {formatTime(task.endTime)}
-                      {overdueIds.has(task.id) ? " · Overdue" : ""}
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                      <span className="text-xs text-foreground-muted">
+                        {formatTime(task.startTime)} – {formatTime(task.endTime)}
+                        {overdueIds.has(task.id) ? " · Overdue" : ""}
+                      </span>
+                      <TaskIndicators task={task} limit={1} />
                     </span>
                   </button>
                   <Badge tone={priority.badgeTone} className="shrink-0">

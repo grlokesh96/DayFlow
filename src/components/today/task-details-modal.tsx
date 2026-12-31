@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, Clock3, Flag, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Clock3, Flag, MoveRight, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { CATEGORY_ICONS, getCategory, priorityById, statusById } from "@/config/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   durationOf,
 } from "@/lib/task-utils";
 import type { DayTask, TaskStatus } from "@/types/task";
+import { TaskIndicators } from "@/components/scheduling/task-indicators";
 
 function formatTimestamp(iso: string): string {
   const date = new Date(iso);
@@ -32,6 +33,7 @@ export function TaskDetailsModal({
   onToggle,
   onDeleteRequest,
   onStatusChange,
+  onReschedule,
 }: {
   task: DayTask | null;
   overdue: boolean;
@@ -40,6 +42,7 @@ export function TaskDetailsModal({
   onToggle: (task: DayTask) => void;
   onDeleteRequest: (task: DayTask) => void;
   onStatusChange?: (task: DayTask, status: TaskStatus) => void;
+  onReschedule?: (task: DayTask) => void;
 }) {
   const [categories] = useCategories();
   const category = task ? getCategory(categories, task.category) : null;
@@ -65,6 +68,12 @@ export function TaskDetailsModal({
               <Trash2 aria-hidden />
               Delete
             </Button>
+            {onReschedule ? (
+              <Button variant="secondary" onClick={() => onReschedule(task)}>
+                <MoveRight aria-hidden />
+                Reschedule
+              </Button>
+            ) : null}
             <Button variant="secondary" onClick={() => onToggle(task)}>
               {completed ? <RotateCcw aria-hidden /> : <Check aria-hidden />}
               {completed ? "Mark as not done" : "Mark complete"}
@@ -87,6 +96,7 @@ export function TaskDetailsModal({
             <Badge tone={priority.badgeTone}>{priority.label} priority</Badge>
             <Badge tone={statusInfo.badgeTone}>{statusInfo.label}</Badge>
             {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+            <TaskIndicators task={task} />
           </div>
 
           {task.description ? (
@@ -120,6 +130,26 @@ export function TaskDetailsModal({
                     Deadline: {formatDateKeyLong(task.deadline)}
                   </dd>
                 </div>
+              </div>
+            ) : null}
+            {task.carryover ? (
+              <div className="rounded-lg bg-clay-soft/45 px-3.5 py-2.5 text-xs leading-relaxed text-foreground-muted">
+                <p className="font-medium text-foreground">
+                  Carried from {formatDateKeyLong(task.carryover.lastCarriedFromDate)}
+                </p>
+                <p className="mt-0.5">
+                  Originally scheduled {formatDateKeyLong(task.carryover.originalDate)} · {task.carryover.reason}
+                </p>
+              </div>
+            ) : null}
+            {task.lastScheduleChange ? (
+              <div className="rounded-lg bg-surface-muted/50 px-3.5 py-2.5 text-xs leading-relaxed text-foreground-muted">
+                <p className="font-medium text-foreground">
+                  Last schedule change
+                </p>
+                <p className="mt-0.5">
+                  {task.lastScheduleChange.reason} · {formatTimestamp(task.lastScheduleChange.at)}
+                </p>
               </div>
             ) : null}
             <div className="text-xs text-foreground-muted">

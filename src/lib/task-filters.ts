@@ -2,6 +2,7 @@ import { getCategory, priorityById, statusById } from "@/config/tasks";
 import {
   formatDateKeyLong,
   isCompletedTask,
+  isDeadlineOverdue,
   isOpenTask,
   sortTasks,
   timeToMinutes,
@@ -46,6 +47,7 @@ export function isOverdueTask(
   nowMinutes: number | null,
 ): boolean {
   if (!isOpenTask(task)) return false;
+  if (isDeadlineOverdue(task, todayKey)) return true;
   if (task.date < todayKey) return true;
   return (
     task.date === todayKey &&
