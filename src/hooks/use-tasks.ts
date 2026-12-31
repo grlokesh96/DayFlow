@@ -8,7 +8,7 @@ import {
   newTaskId,
   sanitizeTasks,
 } from "@/lib/task-utils";
-import type { DayTask, NewTaskInput } from "@/types/task";
+import type { DayTask, NewTaskInput, TaskStatus } from "@/types/task";
 
 /**
  * Single source of truth for DayFlow tasks.
@@ -118,20 +118,41 @@ export function updateTask(id: string, patch: Partial<NewTaskInput>): void {
   ensureInitialized();
   const stamp = new Date().toISOString();
   commit(
-    (cachedTasks ?? []).map((task) =>
-      task.id === id ? { ...task, ...patch, id: task.id, updatedAt: stamp } : task,
-    ),
+    (cachedTasks ?? []).map((task) => {
+      if (task.id !== id) return task;
+      const next: DayTask = { ...task, ...patch, id: task.id, updatedAt: stamp };
+      if (next.status === "completed") {
+        if (!next.completedAt) next.completedAt = stamp;
+      } else {
+        next.completedAt = null;
+      }
+      return next;
+    }),
+  );
+}
+
+/** Set completion state with a completion timestamp (dashboard toggle). */
+export function setTaskStatus(id: string, status: TaskStatus): void {
+  ensureInitialized();
+  const stamp = new Date().toISOString();
+  commit(
+    (cachedTasks ?? []).map((task) => {
+      if (task.id !== id) return task;
+      return {
+        ...task,
+        status,
+        completedAt: status === "completed" ? stamp : null,
+        updatedAt: stamp,
+      };
+    }),
   );
 }
 
 export function toggleTask(id: string): void {
   ensureInitialized();
-  const stamp = new Date().toISOString();
-  commit(
-    (cachedTasks ?? []).map((task) =>
-      task.id === id ? { ...task, completed: !task.completed, updatedAt: stamp } : task,
-    ),
-  );
+  const current = (cachedTasks ?? []).find((task) => task.id === id);
+  if (!current) return;
+  setTaskStatus(id, current.status === "completed" ? "not-started" : "completed");
 }
 
 export function deleteTask(id: string): void {

@@ -1,10 +1,24 @@
-import { TASK_CATEGORIES, TASK_PRIORITIES } from "@/config/tasks";
+import { TASK_PRIORITIES, TASK_STATUSES } from "@/config/tasks";
 import type {
   DaySectionId,
   DayTask,
-  TaskCategoryId,
   TaskPriority,
+  TaskStatus,
 } from "@/types/task";
+
+export function isCompletedTask(task: DayTask): boolean {
+  return task.status === "completed";
+}
+
+/** Work still to do: not started or actively in progress. */
+export function isOpenTask(task: DayTask): boolean {
+  return task.status === "not-started" || task.status === "in-progress";
+}
+
+/** Backwards-compatible accessor for the old boolean flag. */
+export function isTaskDone(task: DayTask): boolean {
+  return isCompletedTask(task);
+}
 
 /** Timeline window: 5:00 AM – 11:00 PM. */
 export const TIMELINE_START_MINUTES = 5 * 60;
@@ -112,11 +126,15 @@ export function sectionIdForTask(task: DayTask): DaySectionId {
   return "night";
 }
 
-/** Validate untrusted stored data; anything malformed is dropped/defaulted. */
+/**
+ * Validate untrusted stored data; anything malformed is dropped/defaulted.
+ * Migrates Phase 2 records: `completed: boolean` becomes `status`, and the
+ * old `notes` text becomes the task `description`.
+ */
 export function sanitizeTasks(raw: unknown): DayTask[] {
   if (!Array.isArray(raw)) return [];
-  const validCategories = new Set(TASK_CATEGORIES.map((c) => c.id));
-  const validPriorities = new Set(TASK_PRIORITIES.map((p) => p.id));
+  const validPriorities = new Set<string>(TASK_PRIORITIES.map((p) => p.id));
+  const validStatuses = new Set<string>(TASK_STATUSES.map((s) => s.id));
   const seen = new Set<string>();
   const result: DayTask[] = [];
 
@@ -133,20 +151,53 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
     if (!TIME_RE.test(startTime) || !TIME_RE.test(endTime)) continue;
     if (timeToMinutes(endTime) <= timeToMinutes(startTime)) continue;
     seen.add(id);
+
+    const status: TaskStatus = validStatuses.has(t.status as string)
+      ? (t.status as TaskStatus)
+      : t.completed === true
+        ? "completed"
+        : "not-started";
+
+    const hasDescription = typeof t.description === "string";
+    const description = hasDescription
+      ? (t.description as string)
+      : typeof t.notes === "string"
+        ? (t.notes as string)
+        : "";
+    const notes =
+      hasDescription && typeof t.notes === "string" ? (t.notes as string) : "";
+
+    let deadline: string | null = null;
+    if (typeof t.deadline === "string") {
+      if (isValidDateKey(t.deadline)) deadline = t.deadline;
+      else if (isValidDateKey(t.deadline.slice(0, 10))) deadline = t.deadline.slice(0, 10);
+    }
+
     result.push({
       id,
       title,
+      description,
       date,
       startTime,
       endTime,
-      category: validCategories.has(t.category as TaskCategoryId)
-        ? (t.category as TaskCategoryId)
-        : "other",
-      priority: validPriorities.has(t.priority as TaskPriority)
+      category:
+        typeof t.category === "string" && t.category.trim()
+          ? t.category.slice(0, 64)
+          : "other",
+      priority: validPriorities.has(t.priority as string)
         ? (t.priority as TaskPriority)
         : "medium",
-      completed: t.completed === true,
-      notes: typeof t.notes === "string" ? t.notes : "",
+      status,
+      deadline,
+      notes,
+      completedAt:
+        status === "completed"
+          ? typeof t.completedAt === "string"
+            ? t.completedAt
+            : typeof t.updatedAt === "string"
+              ? t.updatedAt
+              : ""
+          : null,
       createdAt: typeof t.createdAt === "string" ? t.createdAt : "",
       updatedAt: typeof t.updatedAt === "string" ? t.updatedAt : "",
     });
@@ -180,10 +231,12 @@ function unionMinutes(intervals: Interval[]): number {
 }
 
 export interface DayStats {
+  /** Non-cancelled tasks. */
   total: number;
   completed: number;
   pending: number;
   overdue: number;
+  cancelled: number;
   completionPercent: number;
   /** Union of scheduled intervals (overlaps counted once). */
   scheduledMinutes: number;
@@ -201,17 +254,18 @@ export function computeDayStats(
   todayKey: string,
   nowMinutes: number | null,
 ): DayStats {
-  const intervals = dayTasks.map((t) => ({
+  const activeTasks = dayTasks.filter((t) => t.status !== "cancelled");
+  const intervals = activeTasks.map((t) => ({
     start: Math.max(TIMELINE_START_MINUTES, timeToMinutes(t.startTime)),
     end: Math.min(TIMELINE_END_MINUTES, timeToMinutes(t.endTime)),
   }));
   const scheduledMinutes = unionMinutes(intervals);
   const windowMinutes = TIMELINE_END_MINUTES - TIMELINE_START_MINUTES;
-  const completedTasks = dayTasks.filter((t) => t.completed);
-  const focusTasksList = dayTasks.filter((t) => t.category === "focus");
+  const completedTasks = activeTasks.filter((t) => t.status === "completed");
+  const focusTasksList = activeTasks.filter((t) => t.category === "focus");
 
   const isOverdue = (t: DayTask) => {
-    if (t.completed) return false;
+    if (!isOpenTask(t)) return false;
     if (dateKey < todayKey) return true;
     if (dateKey === todayKey && nowMinutes !== null) {
       return timeToMinutes(t.endTime) <= nowMinutes;
@@ -222,14 +276,15 @@ export function computeDayStats(
   const focusMinutes = focusTasksList.reduce((s, t) => s + durationOf(t), 0);
 
   return {
-    total: dayTasks.length,
+    total: activeTasks.length,
     completed: completedTasks.length,
-    pending: dayTasks.length - completedTasks.length,
-    overdue: dayTasks.filter(isOverdue).length,
+    pending: activeTasks.length - completedTasks.length,
+    overdue: activeTasks.filter(isOverdue).length,
+    cancelled: dayTasks.length - activeTasks.length,
     completionPercent:
-      dayTasks.length === 0
+      activeTasks.length === 0
         ? 0
-        : Math.round((completedTasks.length / dayTasks.length) * 100),
+        : Math.round((completedTasks.length / activeTasks.length) * 100),
     scheduledMinutes,
     completedMinutes: unionMinutes(
       completedTasks.map((t) => ({
@@ -241,7 +296,7 @@ export function computeDayStats(
     focusTasks: focusTasksList.length,
     focusMinutes,
     completedFocusMinutes: focusTasksList
-      .filter((t) => t.completed)
+      .filter((t) => t.status === "completed")
       .reduce((s, t) => s + durationOf(t), 0),
     averageFocusMinutes:
       focusTasksList.length === 0
@@ -264,7 +319,7 @@ export function getNextActivity(
   nowMinutes: number | null,
 ): NextActivity | null {
   if (dateKey < todayKey) return null;
-  const open = sortTasks(dayTasks.filter((t) => !t.completed));
+  const open = sortTasks(dayTasks.filter((t) => isOpenTask(t)));
   if (dateKey > todayKey) {
     const first = open[0];
     if (!first) return null;
@@ -291,7 +346,7 @@ export function getNextActivity(
 /** Unscheduled spans inside the timeline window, for free-time blocks. */
 export function freeGaps(dayTasks: DayTask[]): Interval[] {
   const merged = mergeIntervals(
-    dayTasks.map((t) => ({
+    dayTasks.filter((t) => t.status !== "cancelled").map((t) => ({
       start: Math.max(TIMELINE_START_MINUTES, timeToMinutes(t.startTime)),
       end: Math.min(TIMELINE_END_MINUTES, timeToMinutes(t.endTime)),
     })),

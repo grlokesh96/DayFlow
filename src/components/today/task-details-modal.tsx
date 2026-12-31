@@ -1,17 +1,28 @@
 "use client";
 
-import { CalendarDays, Check, Clock3, Pencil, RotateCcw, Trash2 } from "lucide-react";
-import { categoryById, priorityById } from "@/config/tasks";
+import { CalendarDays, Check, Clock3, Flag, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { CATEGORY_ICONS, getCategory, priorityById, statusById } from "@/config/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
+import { Field } from "@/components/ui/input";
+import { TASK_STATUSES } from "@/config/tasks";
+import { useCategories } from "@/hooks/use-categories";
+import { formatFullDate } from "@/lib/date";
 import {
   formatDateKeyLong,
   formatDurationMinutes,
   formatTime,
   durationOf,
 } from "@/lib/task-utils";
-import type { DayTask } from "@/types/task";
+import type { DayTask, TaskStatus } from "@/types/task";
+
+function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return `${formatFullDate(date)} · ${date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+}
 
 export function TaskDetailsModal({
   task,
@@ -20,6 +31,7 @@ export function TaskDetailsModal({
   onEdit,
   onToggle,
   onDeleteRequest,
+  onStatusChange,
 }: {
   task: DayTask | null;
   overdue: boolean;
@@ -27,10 +39,14 @@ export function TaskDetailsModal({
   onEdit: (task: DayTask) => void;
   onToggle: (task: DayTask) => void;
   onDeleteRequest: (task: DayTask) => void;
+  onStatusChange?: (task: DayTask, status: TaskStatus) => void;
 }) {
-  const category = task ? categoryById(task.category) : null;
+  const [categories] = useCategories();
+  const category = task ? getCategory(categories, task.category) : null;
   const priority = task ? priorityById(task.priority) : null;
-  const CategoryIcon = category?.icon;
+  const statusInfo = task ? statusById(task.status) : null;
+  const CategoryIcon = category ? (CATEGORY_ICONS[category.icon] ?? CATEGORY_ICONS.sparkles) : null;
+  const completed = task?.status === "completed";
 
   return (
     <Modal
@@ -50,8 +66,8 @@ export function TaskDetailsModal({
               Delete
             </Button>
             <Button variant="secondary" onClick={() => onToggle(task)}>
-              {task.completed ? <RotateCcw aria-hidden /> : <Check aria-hidden />}
-              {task.completed ? "Mark as not done" : "Mark complete"}
+              {completed ? <RotateCcw aria-hidden /> : <Check aria-hidden />}
+              {completed ? "Mark as not done" : "Mark complete"}
             </Button>
             <Button variant="primary" onClick={() => onEdit(task)}>
               <Pencil aria-hidden />
@@ -61,22 +77,21 @@ export function TaskDetailsModal({
         ) : undefined
       }
     >
-      {task && category && priority && CategoryIcon ? (
+      {task && category && priority && statusInfo && CategoryIcon ? (
         <div className="flex flex-col gap-4 pb-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={category.badgeTone}>
+            <Badge tone={category.tone}>
               <CategoryIcon className="size-3.5" aria-hidden />
               {category.label}
             </Badge>
             <Badge tone={priority.badgeTone}>{priority.label} priority</Badge>
-            {task.completed ? (
-              <Badge tone="accent">Completed</Badge>
-            ) : overdue ? (
-              <Badge tone="danger">Overdue</Badge>
-            ) : (
-              <Badge tone="butter">Pending</Badge>
-            )}
+            <Badge tone={statusInfo.badgeTone}>{statusInfo.label}</Badge>
+            {overdue ? <Badge tone="danger">Overdue</Badge> : null}
           </div>
+
+          {task.description ? (
+            <p className="text-sm leading-relaxed text-foreground-muted">{task.description}</p>
+          ) : null}
 
           <dl className="flex flex-col gap-2.5 text-sm">
             <div className="flex items-start gap-2.5">
@@ -96,7 +111,38 @@ export function TaskDetailsModal({
                 </dd>
               </div>
             </div>
+            {task.deadline ? (
+              <div className="flex items-start gap-2.5">
+                <Flag className="mt-0.5 size-4 shrink-0 text-foreground-muted" aria-hidden />
+                <div>
+                  <dt className="sr-only">Deadline</dt>
+                  <dd className="text-foreground">
+                    Deadline: {formatDateKeyLong(task.deadline)}
+                  </dd>
+                </div>
+              </div>
+            ) : null}
+            <div className="text-xs text-foreground-muted">
+              {task.createdAt ? <p>Created {formatTimestamp(task.createdAt)}</p> : null}
+              {task.completedAt ? <p className="mt-0.5">Completed {formatTimestamp(task.completedAt)}</p> : null}
+            </div>
           </dl>
+
+          {onStatusChange ? (
+            <Field label="Status" htmlFor="details-status">
+              <Select
+                id="details-status"
+                value={task.status}
+                onChange={(e) => onStatusChange(task, e.target.value as TaskStatus)}
+              >
+                {TASK_STATUSES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
 
           {task.notes ? (
             <div className="rounded-lg bg-surface-muted/50 px-4 py-3">
