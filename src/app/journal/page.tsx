@@ -1,5 +1,2 @@
-import { SectionPlaceholder } from "@/components/features/section-placeholder";
-
-export default function JournalPage() {
-  return <SectionPlaceholder itemId="journal" />;
-}
+import { JournalPage } from "@/components/journal/journal-page";
+export default function JournalRoutePage(){ return <JournalPage />; }
