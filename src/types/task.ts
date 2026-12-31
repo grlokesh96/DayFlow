@@ -72,6 +72,10 @@ export interface DayTask {
   deadline: string | null;
   /** Optional local `HH:mm` deadline time on the deadline date. */
   deadlineTime?: string | null;
+  /** Optional linked goal (Phase 8). Tasks remain independent records. */
+  goalId?: string | null;
+  /** Optional link to the habit that generated this planner activity (Phase 8). */
+  habitId?: string | null;
   /**
    * Preferred duration for flexible work. The scheduler keeps the full
    * duration even when the task's placeholder times are arbitrary.

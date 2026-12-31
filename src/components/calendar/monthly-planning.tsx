@@ -23,6 +23,8 @@ import { Modal } from "@/components/ui/modal";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { saveGoal as saveGoalRecord } from "@/lib/goals/store";
+import { newGoalId } from "@/config/goals";
 import { useTasks } from "@/hooks/use-tasks";
 import { useCalendarEvents } from "@/lib/calendar/events-store";
 import {
@@ -164,6 +166,7 @@ export function MonthlyPlanning({
               targetDate: goalTarget || null,
               progress: goalStatus === "completed" ? 100 : goalProgress,
               status: goalStatus,
+              goalId: goal.goalId ?? null,
               updatedAt: stamp,
             }
           : goal,
@@ -182,6 +185,7 @@ export function MonthlyPlanning({
           targetDate: goalTarget || null,
           progress: goalStatus === "completed" ? 100 : goalProgress,
           status: goalStatus,
+          goalId: null,
           createdAt: stamp,
           updatedAt: stamp,
         },
@@ -213,6 +217,42 @@ export function MonthlyPlanning({
     setStoredReviews(next);
     setReviewSaved(true);
     window.setTimeout(() => setReviewSaved(false), 2000);
+  };
+
+  const trackAsGoal = (goal: MonthlyGoal) => {
+    if (goal.goalId) return;
+    const stamp = new Date().toISOString();
+    const fullGoal = {
+      id: newGoalId(),
+      title: goal.title,
+      description: goal.description,
+      category: goal.category,
+      type: "monthly" as const,
+      priority: "medium" as const,
+      startDate: `${goal.month}-01`,
+      targetDate: goal.targetDate,
+      progress: goal.progress,
+      progressMode: "manual" as const,
+      status:
+        goal.status === "completed"
+          ? ("completed" as const)
+          : goal.status === "in-progress"
+            ? ("in-progress" as const)
+            : ("not-started" as const),
+      notes: "",
+      color: "accent" as const,
+      milestones: [],
+      reminders: [],
+      createdAt: stamp,
+      updatedAt: stamp,
+      completedAt: goal.status === "completed" ? stamp : null,
+    };
+    saveGoalRecord(fullGoal);
+    const next = goals.map((item) =>
+      item.id === goal.id ? { ...item, goalId: fullGoal.id } : item,
+    );
+    setStoredGoals(next);
+    writeMonthlyGoals(next);
   };
 
   return (
@@ -287,7 +327,18 @@ export function MonthlyPlanning({
                         </p>
                       ) : null}
                     </div>
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
+                      {goal.goalId ? (
+                        <Badge tone="accent">Tracked in Goals</Badge>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => trackAsGoal(goal)}
+                        >
+                          Track as goal
+                        </Button>
+                      )}
                       <Button variant="secondary" size="sm" onClick={() => openGoalForm(goal)}>
                         Edit
                       </Button>

@@ -3,11 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTasks } from "@/hooks/use-tasks";
 import { useCalendarEvents } from "@/lib/calendar/events-store";
+import { useGoals } from "@/lib/goals/store";
+import { useHabits, useHabitEntries } from "@/lib/habits/store";
 import { useNotificationPreferences } from "@/hooks/use-notification-preferences";
 import {
   collectDueEventReminders,
   collectDueReminders,
 } from "@/lib/reminders/engine";
+import { collectDueGoalHabitReminders } from "@/lib/reminders/goals-habits";
 import { showBrowserNotification } from "@/lib/reminders/notifications";
 import { playReminderSound } from "@/lib/reminders/sound";
 import {
@@ -24,6 +27,9 @@ import type {
 export function useReminderEngine() {
   const tasks = useTasks();
   const events = useCalendarEvents();
+  const goals = useGoals();
+  const habits = useHabits();
+  const habitEntries = useHabitEntries();
   const [preferences] = useNotificationPreferences();
   const [activeReminders, setActiveReminders] = useState<
     ActiveInAppReminder[]
@@ -71,6 +77,7 @@ export function useReminderEngine() {
   useEffect(() => {
     const tick = () => {
       const now = new Date();
+      const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
       const due = [
         ...collectDueReminders(tasks, now, preferences, deliveredRef.current),
         ...collectDueEventReminders(
@@ -78,6 +85,15 @@ export function useReminderEngine() {
           now,
           preferences,
           deliveredRef.current,
+        ),
+        ...collectDueGoalHabitReminders(
+          goals,
+          habits,
+          habitEntries,
+          now,
+          preferences,
+          deliveredRef.current,
+          todayKey,
         ),
       ];
       if (due.length === 0) return;
@@ -91,7 +107,7 @@ export function useReminderEngine() {
     tick();
     const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
-  }, [tasks, events, preferences, deliver]);
+  }, [tasks, events, goals, habits, habitEntries, preferences, deliver]);
 
   const dismiss = useCallback((key: string) => {
     dismissReminder(key);

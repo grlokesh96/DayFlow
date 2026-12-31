@@ -16,20 +16,43 @@ import { useFocusTimer } from "@/components/focus/focus-timer-provider";
 import { useNow } from "@/hooks/use-now";
 import { useNotificationPreferences } from "@/hooks/use-notification-preferences";
 import { useTasks } from "@/hooks/use-tasks";
+import { useGoals } from "@/lib/goals/store";
+import { useHabits, useHabitEntries } from "@/lib/habits/store";
 import {
   getUpcomingReminders,
   reminderTimeLabel,
 } from "@/lib/reminders/engine";
+import { getUpcomingGoalHabitReminders } from "@/lib/reminders/goals-habits";
 import { priorityById } from "@/config/tasks";
 import { formatTime } from "@/lib/task-utils";
 
 export function ReminderFocusPanel() {
   const tasks = useTasks();
+  const goals = useGoals();
+  const habits = useHabits();
+  const habitEntries = useHabitEntries();
   const now = useNow();
   const [preferences] = useNotificationPreferences();
   const { stats, startFocus, timer } = useFocusTimer();
+  const todayKey = now
+    ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+    : "";
   const upcoming = now
-    ? getUpcomingReminders(tasks, now, preferences, 4, 72)
+    ? [
+        ...getUpcomingReminders(tasks, now, preferences, 4, 72),
+        ...getUpcomingGoalHabitReminders(
+          goals,
+          habits,
+          habitEntries,
+          now,
+          preferences,
+          todayKey,
+          4,
+          72,
+        ),
+      ]
+        .sort((a, b) => a.at - b.at)
+        .slice(0, 4)
     : [];
 
   return (

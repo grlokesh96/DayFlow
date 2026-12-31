@@ -1,5 +1,5 @@
-import { MonthlyGoalsPage } from "@/components/calendar/monthly-planning";
+import { GoalsPage } from "@/components/goals/goals-page";
 
 export default function GoalsRoute() {
-  return <MonthlyGoalsPage />;
+  return <GoalsPage />;
 }

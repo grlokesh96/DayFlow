@@ -181,6 +181,8 @@ export interface MonthlyGoal {
   targetDate: string | null;
   progress: number;
   status: MonthlyGoalStatus;
+  /** Optional full Goal record in the Phase 8 goals module. */
+  goalId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
