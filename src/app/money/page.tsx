@@ -1,5 +1,2 @@
-import { SectionPlaceholder } from "@/components/features/section-placeholder";
-
-export default function MoneyPage() {
-  return <SectionPlaceholder itemId="money" />;
-}
+import { MoneyPage } from "@/components/money/money-page";
+export default function MoneyRoutePage(){ return <MoneyPage />; }

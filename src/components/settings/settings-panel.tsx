@@ -16,6 +16,7 @@ import { SchedulingSettings } from "@/components/scheduling/scheduling-settings"
 import { NotificationSettings } from "@/components/settings/notification-settings";
 import { DEFAULT_PROFILE, type UserProfile } from "@/types/profile";
 import { clearAllHealthData, readHealthExport } from "@/lib/health/store";
+import { clearAllMoneyData, readMoneyExport } from "@/lib/money/store";
 import type { ThemeMode } from "@/types/theme";
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; description: string }[] = [
@@ -32,6 +33,7 @@ export function SettingsPanel() {
   );
   // Draft edits stay local until "Save name" is pressed.
   const [confirmHealthDeleteOpen, setConfirmHealthDeleteOpen] = useState(false);
+  const [confirmMoneyDeleteOpen, setConfirmMoneyDeleteOpen] = useState(false);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
@@ -154,6 +156,17 @@ export function SettingsPanel() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Money data</CardTitle>
+          <CardDescription>Financial records are stored only on this device (not encrypted). Export a backup or delete them here (also available on the Money page).</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => { const blob = new Blob([JSON.stringify(readMoneyExport(), null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "dayflow-money-backup.json"; a.click(); URL.revokeObjectURL(url); }}>Export money backup</Button>
+          <Button variant="danger" size="sm" onClick={() => setConfirmMoneyDeleteOpen(true)}>Delete all money data</Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>About this build</CardTitle>
           <CardDescription>
             DayFlow runs entirely in your browser. There is no account, no
@@ -185,6 +198,8 @@ export function SettingsPanel() {
           </Button>
         </CardContent>
       </Card>
+
+      <ConfirmDialog open={confirmMoneyDeleteOpen} onClose={() => setConfirmMoneyDeleteOpen(false)} onConfirm={() => { clearAllMoneyData(); setConfirmMoneyDeleteOpen(false); }} title="Delete all money data?" description="All transactions, budgets, savings, recurring records, subscriptions and debts on this device will be removed." confirmLabel="Delete money data" />
 
       <ConfirmDialog open={confirmHealthDeleteOpen} onClose={() => setConfirmHealthDeleteOpen(false)} onConfirm={() => { clearAllHealthData(); setConfirmHealthDeleteOpen(false); }} title="Delete all health data?" description="All activities, water, sleep, meals, measurements and journal entries on this device will be removed." confirmLabel="Delete health data" />
 

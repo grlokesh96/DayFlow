@@ -13,6 +13,9 @@ import {
 import { collectDueGoalHabitReminders } from "@/lib/reminders/goals-habits";
 import { useHealthPreferences } from "@/hooks/use-health-preferences";
 import { collectDueHealthReminders } from "@/lib/health/reminders";
+import { useMoneyPreferences } from "@/hooks/use-money-preferences";
+import { collectDueMoneyReminders } from "@/lib/money/reminders";
+import { useMoneyBudgets, useRecurringTransactions, useSavingsGoals, useSubscriptions, useDebts } from "@/lib/money/store";
 import { showBrowserNotification } from "@/lib/reminders/notifications";
 import { playReminderSound } from "@/lib/reminders/sound";
 import {
@@ -34,6 +37,12 @@ export function useReminderEngine() {
   const habitEntries = useHabitEntries();
   const [preferences] = useNotificationPreferences();
   const [healthPreferences] = useHealthPreferences();
+  const [moneyPreferences] = useMoneyPreferences();
+  const moneyRecurring = useRecurringTransactions();
+  const moneySubscriptions = useSubscriptions();
+  const moneyDebts = useDebts();
+  const moneySavingsGoals = useSavingsGoals();
+  const moneyBudgets = useMoneyBudgets();
   const [activeReminders, setActiveReminders] = useState<
     ActiveInAppReminder[]
   >([]);
@@ -105,6 +114,14 @@ export function useReminderEngine() {
           deliveredRef.current,
           todayKey,
         ),
+        ...collectDueMoneyReminders(
+          moneyPreferences,
+          { recurring: moneyRecurring, subscriptions: moneySubscriptions, debts: moneyDebts, savingsGoals: moneySavingsGoals, budgets: moneyBudgets },
+          preferences,
+          now,
+          deliveredRef.current,
+          todayKey,
+        ),
       ];
       if (due.length === 0) return;
       const next = markRemindersDelivered(
@@ -117,7 +134,7 @@ export function useReminderEngine() {
     tick();
     const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
-  }, [tasks, events, goals, habits, habitEntries, preferences, healthPreferences, deliver]);
+  }, [tasks, events, goals, habits, habitEntries, preferences, healthPreferences, moneyPreferences, moneyRecurring, moneySubscriptions, moneyDebts, moneySavingsGoals, moneyBudgets, deliver]);
 
   const dismiss = useCallback((key: string) => {
     dismissReminder(key);
