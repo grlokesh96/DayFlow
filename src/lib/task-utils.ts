@@ -106,6 +106,23 @@ export function durationOf(task: DayTask): number {
   return Math.max(0, timeToMinutes(task.endTime) - timeToMinutes(task.startTime));
 }
 
+/**
+ * Duration the scheduling engine should protect. Flexible tasks may have
+ * placeholder timeline times, so their explicit estimate wins; otherwise
+ * the scheduled start/end interval is the source of truth.
+ */
+export function schedulingDurationOf(task: DayTask): number {
+  const estimate = task.estimatedMinutes;
+  if (
+    typeof estimate === "number" &&
+    Number.isFinite(estimate) &&
+    estimate > 0
+  ) {
+    return Math.min(24 * 60, Math.round(estimate));
+  }
+  return durationOf(task);
+}
+
 export function sortTasks(tasks: DayTask[]): DayTask[] {
   return [...tasks].sort((a, b) => {
     const byStart = timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
@@ -173,6 +190,30 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
       else if (isValidDateKey(t.deadline.slice(0, 10))) deadline = t.deadline.slice(0, 10);
     }
 
+    let deadlineTime: string | null = null;
+    if (typeof t.deadlineTime === "string" && TIME_RE.test(t.deadlineTime)) {
+      deadlineTime = t.deadlineTime;
+    }
+
+    const schedulingType =
+      t.schedulingType === "fixed" || t.schedulingType === "flexible"
+        ? t.schedulingType
+        : undefined;
+    const preferredTime =
+      t.preferredTime === "morning" ||
+      t.preferredTime === "afternoon" ||
+      t.preferredTime === "evening" ||
+      t.preferredTime === "night"
+        ? t.preferredTime
+        : null;
+    const estimatedMinutes =
+      typeof t.estimatedMinutes === "number" &&
+      Number.isFinite(t.estimatedMinutes) &&
+      t.estimatedMinutes > 0 &&
+      t.estimatedMinutes <= 24 * 60
+        ? Math.round(t.estimatedMinutes)
+        : null;
+
     result.push({
       id,
       title,
@@ -189,6 +230,10 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
         : "medium",
       status,
       deadline,
+      deadlineTime,
+      estimatedMinutes,
+      schedulingType,
+      preferredTime,
       notes,
       completedAt:
         status === "completed"

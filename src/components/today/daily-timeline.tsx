@@ -19,6 +19,7 @@ import {
   freeGaps,
   timeToMinutes,
 } from "@/lib/task-utils";
+import type { AvailabilitySnapshot } from "@/types/scheduling";
 import type { DayTask, NewTaskInput } from "@/types/task";
 
 const HOUR_PX = 54;
@@ -38,6 +39,8 @@ export function DailyTimeline({
   onOpen,
   onToggle,
   onAdd,
+  availability = null,
+  minFreeGap = 15,
 }: {
   tasks: DayTask[];
   dateKey: string;
@@ -46,6 +49,8 @@ export function DailyTimeline({
   onOpen: (task: DayTask) => void;
   onToggle: (task: DayTask) => void;
   onAdd: (initial: Partial<NewTaskInput>) => void;
+  availability?: AvailabilitySnapshot | null;
+  minFreeGap?: number;
 }) {
   const reduceMotion = useReducedMotion();
   const [categories] = useCategories();
@@ -77,6 +82,13 @@ export function DailyTimeline({
         <div>
           <CardTitle>Daily timeline</CardTitle>
           <p className="mt-1 text-sm text-foreground-muted">{formatDateKeyLong(dateKey)}</p>
+          {availability ? (
+            <p className="mt-1 text-xs text-foreground-muted">
+              {availability.isWorkingDay
+                ? `${formatDurationMinutes(availability.totalFreeMinutes)} free inside your working hours`
+                : "Not a configured working day"}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {nowInWindow ? (
@@ -121,6 +133,7 @@ export function DailyTimeline({
           <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-accent" aria-hidden /> Completed</li>
           <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-sky" aria-hidden /> Scheduled</li>
           <li className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-clay" aria-hidden /> Happening now</li>
+          <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm border border-dashed border-accent bg-accent-soft/50" aria-hidden /> Available in your hours</li>
           <li className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm border border-dashed border-border-strong" aria-hidden /> Free time — tap to add</li>
         </ul>
 
@@ -202,6 +215,13 @@ export function DailyTimeline({
 
               {gaps.map((gap) => {
                 const height = ((gap.end - gap.start) / 60) * HOUR_PX;
+                const isAvailable =
+                  availability?.isWorkingDay === true &&
+                  gap.end - gap.start >= minFreeGap &&
+                  availability.windows.some(
+                    (window) =>
+                      gap.start >= window.start && gap.end <= window.end,
+                  );
                 return (
                   <button
                     key={`${gap.start}-${gap.end}`}
@@ -213,11 +233,22 @@ export function DailyTimeline({
                         endTime: `${String(Math.floor(Math.min(gap.end, gap.start + 60) / 60)).padStart(2, "0")}:${String(Math.min(gap.end, gap.start + 60) % 60).padStart(2, "0")}`,
                       })
                     }
-                    aria-label={`Free time from ${formatTime(gap.start)} to ${formatTime(gap.end)}. Add an activity.`}
-                    className="group absolute right-1 left-1 flex items-start justify-start rounded-lg border border-dashed border-border-strong/70 px-2.5 pt-1.5 text-left text-xs text-foreground-muted transition-colors hover:border-accent hover:bg-accent-soft/50 hover:text-accent"
+                    aria-label={`${isAvailable ? "Available time" : "Free time"} from ${formatTime(gap.start)} to ${formatTime(gap.end)}. Add an activity.`}
+                    className={cn(
+                      "group absolute right-1 left-1 flex items-start justify-start rounded-lg border border-dashed px-2.5 pt-1.5 text-left text-xs transition-colors",
+                      isAvailable
+                        ? "border-accent/60 bg-accent-soft/25 text-accent hover:bg-accent-soft/60"
+                        : "border-border-strong/70 text-foreground-muted hover:border-accent hover:bg-accent-soft/50 hover:text-accent",
+                    )}
                     style={{ top: topFor(gap.start) + 2, height: Math.max(22, height - 4) }}
                   >
-                    {height >= 34 ? <span>Free · {formatDurationMinutes(gap.end - gap.start)}</span> : <span aria-hidden>+</span>}
+                    {height >= 34 ? (
+                      <span>
+                        {isAvailable ? "Available" : "Free"} · {formatDurationMinutes(gap.end - gap.start)}
+                      </span>
+                    ) : (
+                      <span aria-hidden>+</span>
+                    )}
                   </button>
                 );
               })}

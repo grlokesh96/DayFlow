@@ -1,7 +1,13 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronLeft, ChevronRight, HardDrive, Plus } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  HardDrive,
+  Plus,
+  Sparkles,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +15,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useNow } from "@/hooks/use-now";
+import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { addTask, deleteTask, setTaskStatus, toggleTask, updateTask, useTasks } from "@/hooks/use-tasks";
 import { SuccessToast } from "@/components/ui/toast";
@@ -27,6 +34,8 @@ import {
   timeToMinutes,
   type DayStats,
 } from "@/lib/task-utils";
+import { PlanMyDayModal } from "@/components/scheduling/plan-my-day-modal";
+import { calculateAvailability } from "@/lib/scheduling";
 import { DEFAULT_PROFILE, type UserProfile } from "@/types/profile";
 import type { DayTask, NewTaskInput } from "@/types/task";
 import { DailyProgressCard } from "./daily-progress-card";
@@ -60,12 +69,14 @@ export function TodayDashboard() {
   const now = useNow();
   const tasks = useTasks();
   const [profile] = useLocalStorage<UserProfile>(STORAGE_KEYS.profile, DEFAULT_PROFILE);
+  const [schedulingPreferences] = useSchedulingPreferences();
 
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [formState, setFormState] = useState<FormState>({ open: false, editing: null, initial: {} });
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DayTask | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
 
   const todayKey = now ? formatDateKey(now) : "";
   const selectedDateKey = selectedKey ?? todayKey;
@@ -89,6 +100,18 @@ export function TodayDashboard() {
         ? getNextActivity(dayTasks, selectedDateKey, todayKey, nowMinutes)
         : null,
     [dayTasks, selectedDateKey, todayKey, nowMinutes],
+  );
+  const availability = useMemo(
+    () =>
+      selectedDateKey
+        ? calculateAvailability(
+            tasks,
+            selectedDateKey,
+            schedulingPreferences,
+            isToday ? nowMinutes : null,
+          )
+        : null,
+    [tasks, selectedDateKey, schedulingPreferences, isToday, nowMinutes],
   );
   const overdueIds = useMemo(() => {
     const ids = new Set<string>();
@@ -167,6 +190,10 @@ export function TodayDashboard() {
                 <Plus aria-hidden />
                 Add activity
               </Button>
+              <Button variant="secondary" onClick={() => setPlanOpen(true)}>
+                <Sparkles aria-hidden />
+                Plan my day
+              </Button>
               <div className="flex items-center gap-1" role="group" aria-label="Change day">
                 <Button
                   variant="secondary"
@@ -231,6 +258,8 @@ export function TodayDashboard() {
             onOpen={(task) => setSelectedTaskId(task.id)}
             onToggle={(task) => toggleTask(task.id)}
             onAdd={openAdd}
+            availability={availability}
+            minFreeGap={schedulingPreferences.minFreeGap}
           />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
@@ -258,6 +287,16 @@ export function TodayDashboard() {
           onOpen={(task) => setSelectedTaskId(task.id)}
         />
       </div>
+
+      <PlanMyDayModal
+        open={planOpen}
+        onClose={() => setPlanOpen(false)}
+        dateKey={selectedDateKey}
+        todayKey={todayKey}
+        tasks={tasks}
+        nowMinutes={isToday ? nowMinutes : null}
+        onApplied={(message) => setToast(message)}
+      />
 
       <TaskFormModal
         open={formState.open}

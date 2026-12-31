@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { SectionHeader } from "@/components/ui/section-header";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { SchedulingSettings } from "@/components/scheduling/scheduling-settings";
 import { DEFAULT_PROFILE, type UserProfile } from "@/types/profile";
 import type { ThemeMode } from "@/types/theme";
 
@@ -133,6 +134,8 @@ export function SettingsPanel() {
         </Card>
       </div>
 
+      <SchedulingSettings />
+
       <Card>
         <CardHeader>
           <CardTitle>About this build</CardTitle>
@@ -172,7 +175,7 @@ export function SettingsPanel() {
         onClose={() => setConfirmResetOpen(false)}
         onConfirm={resetPreferences}
         title="Reset saved preferences?"
-        description="Your theme, display name and sidebar setting stored on this device will be removed."
+        description="Your theme, display name, tasks and scheduling preferences stored on this device will be removed."
         confirmLabel="Reset preferences"
       />
     </div>

@@ -160,6 +160,57 @@ export function deleteTask(id: string): void {
   commit((cachedTasks ?? []).filter((task) => task.id !== id));
 }
 
+export interface TaskScheduleUpdate {
+  id: string;
+  startTime: string;
+  endTime: string;
+}
+
+/**
+ * Apply an approved scheduling proposal in one atomic write.
+ * Fixed activities and tasks absent from the proposal are untouched.
+ */
+export function applyTaskSchedules(updates: TaskScheduleUpdate[]): number {
+  ensureInitialized();
+  if (updates.length === 0) return 0;
+  const byId = new Map(updates.map((update) => [update.id, update]));
+  const stamp = new Date().toISOString();
+  let changed = 0;
+  const next = (cachedTasks ?? []).map((task) => {
+    const update = byId.get(task.id);
+    if (!update) return task;
+    if (
+      task.startTime === update.startTime &&
+      task.endTime === update.endTime
+    ) {
+      return task;
+    }
+    changed += 1;
+    return {
+      ...task,
+      startTime: update.startTime,
+      endTime: update.endTime,
+      updatedAt: stamp,
+    };
+  });
+  if (changed > 0) commit(next);
+  return changed;
+}
+
+/** Add several tasks in one write (used when applying quick-entry drafts). */
+export function addTasks(inputs: NewTaskInput[]): DayTask[] {
+  ensureInitialized();
+  const stamp = new Date().toISOString();
+  const created = inputs.map((input) => ({
+    ...input,
+    id: newTaskId(),
+    createdAt: stamp,
+    updatedAt: stamp,
+  }));
+  if (created.length > 0) commit([...(cachedTasks ?? []), ...created]);
+  return created;
+}
+
 /** Subscribe the calling component to the whole task list. */
 export function useTasks(): DayTask[] {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
