@@ -22,6 +22,9 @@ import { useFamilyEvents, useFamilyMembers } from "@/lib/family/store";
 import { useBookPreferences } from "@/hooks/use-book-preferences";
 import { collectDueBooksReminders } from "@/lib/books/reminders";
 import { useBooks, useReadingGoals, useReadingSessions, useScheduledReading } from "@/lib/books/store";
+import { useJournalPreferences } from "@/hooks/use-journal-preferences";
+import { collectDueJournalReminders } from "@/lib/journal/reminders";
+import { useGratitudeEntries, useJournalEntries } from "@/lib/journal/store";
 import { showBrowserNotification } from "@/lib/reminders/notifications";
 import { playReminderSound } from "@/lib/reminders/sound";
 import {
@@ -57,6 +60,9 @@ export function useReminderEngine() {
   const readingSessions = useReadingSessions();
   const readingGoals = useReadingGoals();
   const scheduledReading = useScheduledReading();
+  const [journalPreferences] = useJournalPreferences();
+  const journalEntries = useJournalEntries();
+  const gratitudeEntries = useGratitudeEntries();
   const [activeReminders, setActiveReminders] = useState<
     ActiveInAppReminder[]
   >([]);
@@ -128,6 +134,14 @@ export function useReminderEngine() {
           deliveredRef.current,
           todayKey,
         ),
+        ...collectDueJournalReminders(
+          journalPreferences,
+          { entries: journalEntries, gratitude: gratitudeEntries },
+          preferences,
+          now,
+          deliveredRef.current,
+          todayKey,
+        ),
         ...collectDueBooksReminders(
           bookPreferences,
           { sessions: readingSessions, scheduled: scheduledReading, goals: readingGoals, books: allBooks },
@@ -164,7 +178,7 @@ export function useReminderEngine() {
     tick();
     const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
-  }, [tasks, events, goals, habits, habitEntries, preferences, healthPreferences, moneyPreferences, moneyRecurring, moneySubscriptions, moneyDebts, moneySavingsGoals, moneyBudgets, familyPreferences, familyMembers, familyEvents, bookPreferences, allBooks, readingSessions, readingGoals, scheduledReading, deliver]);
+  }, [tasks, events, goals, habits, habitEntries, preferences, healthPreferences, moneyPreferences, moneyRecurring, moneySubscriptions, moneyDebts, moneySavingsGoals, moneyBudgets, familyPreferences, familyMembers, familyEvents, bookPreferences, allBooks, readingSessions, readingGoals, scheduledReading, journalPreferences, journalEntries, gratitudeEntries, deliver]);
 
   const dismiss = useCallback((key: string) => {
     dismissReminder(key);

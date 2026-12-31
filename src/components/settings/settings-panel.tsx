@@ -19,6 +19,7 @@ import { clearAllHealthData, readHealthExport } from "@/lib/health/store";
 import { clearAllMoneyData, readMoneyExport } from "@/lib/money/store";
 import { clearAllFamilyData, readFamilyExport } from "@/lib/family/store";
 import { clearAllBooksData, readBooksExport } from "@/lib/books/store";
+import { clearAllJournalData, readJournalExport } from "@/lib/journal/store";
 import type { ThemeMode } from "@/types/theme";
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; description: string }[] = [
@@ -38,6 +39,7 @@ export function SettingsPanel() {
   const [confirmMoneyDeleteOpen, setConfirmMoneyDeleteOpen] = useState(false);
   const [confirmFamilyDeleteOpen, setConfirmFamilyDeleteOpen] = useState(false);
   const [confirmBooksDeleteOpen, setConfirmBooksDeleteOpen] = useState(false);
+  const [confirmJournalDeleteOpen, setConfirmJournalDeleteOpen] = useState(false);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
@@ -193,6 +195,17 @@ export function SettingsPanel() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Journal data</CardTitle>
+          <CardDescription>Journal entries are highly personal and stored only on this device (not encrypted). Export a backup or delete them here (also on the Journal page).</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => { const blob = new Blob([JSON.stringify(readJournalExport(), null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "dayflow-journal-backup.json"; a.click(); URL.revokeObjectURL(url); }}>Export journal backup</Button>
+          <Button variant="danger" size="sm" onClick={() => setConfirmJournalDeleteOpen(true)}>Delete all journal data</Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>About this build</CardTitle>
           <CardDescription>
             DayFlow runs entirely in your browser. There is no account, no
@@ -224,6 +237,8 @@ export function SettingsPanel() {
           </Button>
         </CardContent>
       </Card>
+
+      <ConfirmDialog open={confirmJournalDeleteOpen} onClose={() => setConfirmJournalDeleteOpen(false)} onConfirm={() => { clearAllJournalData(); setConfirmJournalDeleteOpen(false); }} title="Delete all journal data?" description="All journal entries, moods, gratitude, reflections, prompts and memories on this device will be removed." confirmLabel="Delete journal data" />
 
       <ConfirmDialog open={confirmBooksDeleteOpen} onClose={() => setConfirmBooksDeleteOpen(false)} onConfirm={() => { clearAllBooksData(); setConfirmBooksDeleteOpen(false); }} title="Delete all reading data?" description="All books, sessions, notes, goals and scheduled reading on this device will be removed." confirmLabel="Delete reading data" />
 

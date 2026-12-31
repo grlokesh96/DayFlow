@@ -59,6 +59,13 @@ export const STORAGE_KEYS = {
   readingGoals: "dayflow:reading-goals",
   scheduledReading: "dayflow:scheduled-reading",
   bookPreferences: "dayflow:book-preferences",
+  journalEntries: "dayflow:journal-entries",
+  moodRecords: "dayflow:mood-records",
+  gratitudeEntries: "dayflow:gratitude-entries",
+  reflectionEntries: "dayflow:reflection-entries",
+  journalPreferences: "dayflow:journal-preferences",
+  writingPrompts: "dayflow:writing-prompts",
+  personalMemories: "dayflow:personal-memories",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
