@@ -54,6 +54,7 @@ import { PlanMyDayModal } from "@/components/scheduling/plan-my-day-modal";
 import { ReminderFocusPanel } from "@/components/reminders/reminder-focus-panel";
 import { CalendarDashboardPanel } from "@/components/calendar/calendar-dashboard-panel";
 import { GoalsHabitsDashboardPanel } from "@/components/goals/goals-habits-dashboard-panel";
+import { HealthDashboardPanel } from "@/components/health/health-dashboard-panel";
 import { useCalendarEvents } from "@/lib/calendar/events-store";
 import { RescheduleTaskModal } from "@/components/scheduling/reschedule-task-modal";
 import { RunningLateModal } from "@/components/scheduling/running-late-modal";
@@ -470,6 +471,8 @@ export function TodayDashboard() {
       <CalendarDashboardPanel />
 
       <GoalsHabitsDashboardPanel />
+
+      <HealthDashboardPanel />
 
       {carryoverCandidates.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-clay/30 bg-clay-soft/45 px-5 py-4">

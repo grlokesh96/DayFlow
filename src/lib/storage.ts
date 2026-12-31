@@ -33,6 +33,13 @@ export const STORAGE_KEYS = {
   habits: "dayflow:habits",
   habitEntries: "dayflow:habit-entries",
   goalsHabitsPreferences: "dayflow:goals-habits-preferences",
+  healthActivities: "dayflow:health-activities",
+  healthWaterEntries: "dayflow:health-water-entries",
+  healthSleepRecords: "dayflow:health-sleep-records",
+  healthMeals: "dayflow:health-meals",
+  healthMeasurements: "dayflow:health-measurements",
+  healthJournalEntries: "dayflow:health-journal-entries",
+  healthPreferences: "dayflow:health-preferences",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

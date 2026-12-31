@@ -11,6 +11,8 @@ import {
   collectDueReminders,
 } from "@/lib/reminders/engine";
 import { collectDueGoalHabitReminders } from "@/lib/reminders/goals-habits";
+import { useHealthPreferences } from "@/hooks/use-health-preferences";
+import { collectDueHealthReminders } from "@/lib/health/reminders";
 import { showBrowserNotification } from "@/lib/reminders/notifications";
 import { playReminderSound } from "@/lib/reminders/sound";
 import {
@@ -31,6 +33,7 @@ export function useReminderEngine() {
   const habits = useHabits();
   const habitEntries = useHabitEntries();
   const [preferences] = useNotificationPreferences();
+  const [healthPreferences] = useHealthPreferences();
   const [activeReminders, setActiveReminders] = useState<
     ActiveInAppReminder[]
   >([]);
@@ -95,6 +98,13 @@ export function useReminderEngine() {
           deliveredRef.current,
           todayKey,
         ),
+        ...collectDueHealthReminders(
+          healthPreferences,
+          preferences,
+          now,
+          deliveredRef.current,
+          todayKey,
+        ),
       ];
       if (due.length === 0) return;
       const next = markRemindersDelivered(
@@ -107,7 +117,7 @@ export function useReminderEngine() {
     tick();
     const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
-  }, [tasks, events, goals, habits, habitEntries, preferences, deliver]);
+  }, [tasks, events, goals, habits, habitEntries, preferences, healthPreferences, deliver]);
 
   const dismiss = useCallback((key: string) => {
     dismissReminder(key);

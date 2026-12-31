@@ -65,9 +65,17 @@ export function showBrowserNotification(input: {
   }
 }
 export function openReminderTarget(input: {
-  kind?: "task" | "event" | "goal" | "habit";
+  kind?: "task" | "event" | "goal" | "habit" | "health";
   taskId: string;
 }): void {
+  if (input.kind === "health") {
+    if (typeof window === "undefined") return;
+    const url = `/health?tab=reminders`;
+    if (window.location.pathname === "/health") { window.focus(); return; }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = url;
+    return;
+  }
   if (input.kind === "goal" || input.kind === "habit") {
     if (typeof window === "undefined") return;
     const param = input.kind === "goal" ? "goal" : "habit";
