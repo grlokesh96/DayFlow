@@ -5,6 +5,7 @@ import type {
   ScheduleChangeSource,
   TaskCarryoverInfo,
   TaskPriority,
+  TaskReminder,
   TaskScheduleMarker,
   TaskStatus,
 } from "@/types/task";
@@ -185,6 +186,39 @@ function sanitizeCarryover(raw: unknown): TaskCarryoverInfo | null {
   };
 }
 
+function sanitizeTaskReminders(raw: unknown): TaskReminder[] | null {
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set<string>();
+  const reminders: TaskReminder[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const value = entry as Record<string, unknown>;
+    const id =
+      typeof value.id === "string" && value.id ? value.id : "";
+    if (!id || seen.has(id)) continue;
+    const offset =
+      typeof value.offsetMinutes === "number" &&
+      Number.isFinite(value.offsetMinutes) &&
+      value.offsetMinutes >= 0 &&
+      value.offsetMinutes <= 7 * 24 * 60
+        ? Math.round(value.offsetMinutes)
+        : 0;
+    const customTime =
+      typeof value.customTime === "string" &&
+      /^([01]\d|2[0-3]):[0-5]\d$/.test(value.customTime)
+        ? value.customTime
+        : null;
+    seen.add(id);
+    reminders.push({
+      id,
+      enabled: value.enabled !== false,
+      offsetMinutes: offset,
+      customTime,
+    });
+  }
+  return reminders;
+}
+
 function sanitizeScheduleMarker(raw: unknown): TaskScheduleMarker | null {
   if (typeof raw !== "object" || raw === null) return null;
   const value = raw as Record<string, unknown>;
@@ -295,6 +329,11 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
 
     const carryover = sanitizeCarryover(t.carryover);
     const lastScheduleChange = sanitizeScheduleMarker(t.lastScheduleChange);
+    const reminders = sanitizeTaskReminders(t.reminders);
+    const remindersUpdatedAt =
+      typeof t.remindersUpdatedAt === "string"
+        ? t.remindersUpdatedAt
+        : null;
 
     result.push({
       id,
@@ -317,6 +356,8 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
       schedulingType,
       preferredTime,
       notes,
+      reminders,
+      remindersUpdatedAt,
       carryover,
       lastScheduleChange,
       completedAt:

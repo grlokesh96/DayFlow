@@ -10,13 +10,15 @@ import {
   Sparkles,
   TimerReset,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useNow } from "@/hooks/use-now";
+import { useRouter } from "next/navigation";
+import { useFocusTimer } from "@/components/focus/focus-timer-provider";
 import { useScheduleHistory } from "@/hooks/use-schedule-history";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
 import { useLocalStorage } from "@/hooks/use-local-storage";
@@ -49,6 +51,7 @@ import {
   type DayStats,
 } from "@/lib/task-utils";
 import { PlanMyDayModal } from "@/components/scheduling/plan-my-day-modal";
+import { ReminderFocusPanel } from "@/components/reminders/reminder-focus-panel";
 import { RescheduleTaskModal } from "@/components/scheduling/reschedule-task-modal";
 import { RunningLateModal } from "@/components/scheduling/running-late-modal";
 import { CarryoverDialog } from "@/components/scheduling/carryover-dialog";
@@ -117,6 +120,8 @@ export function TodayDashboard() {
     reason: string;
   } | null>(null);
   const [scheduleHistory] = useScheduleHistory();
+  const { startFocus } = useFocusTimer();
+  const router = useRouter();
 
   const todayKey = now ? formatDateKey(now) : "";
   const selectedDateKey = selectedKey ?? todayKey;
@@ -177,6 +182,24 @@ export function TodayDashboard() {
   }, [tasks, selectedDateKey, todayKey, isToday, nowMinutes]);
 
   const detailsTask = selectedTaskId ? (tasks.find((t) => t.id === selectedTaskId) ?? null) : null;
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const taskId = params.get("task");
+    if (taskId) window.history.replaceState({}, "", "/");
+    const queryTimer = window.setTimeout(() => {
+      if (taskId) setSelectedTaskId(taskId);
+    }, 0);
+    const onOpenTask = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id === "string") setSelectedTaskId(id);
+    };
+    window.addEventListener("dayflow:open-task", onOpenTask);
+    return () => {
+      window.clearTimeout(queryTimer);
+      window.removeEventListener("dayflow:open-task", onOpenTask);
+    };
+  }, []);
 
   if (!todayKey || !stats) {
     return <LoadingState label="Loading your day" />;
@@ -429,6 +452,8 @@ export function TodayDashboard() {
 
       <OverviewCards stats={stats} />
 
+      <ReminderFocusPanel />
+
       {carryoverCandidates.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-clay/30 bg-clay-soft/45 px-5 py-4">
           <TimerReset className="size-5 shrink-0 text-clay" aria-hidden />
@@ -622,6 +647,11 @@ export function TodayDashboard() {
         onReschedule={(task) => {
           setSelectedTaskId(null);
           setRescheduleTaskId(task.id);
+        }}
+        onStartFocus={(task) => {
+          setSelectedTaskId(null);
+          startFocus({ taskId: task.id, phase: "focus" });
+          router.push("/focus");
         }}
       />
 

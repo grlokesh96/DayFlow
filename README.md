@@ -7,8 +7,9 @@ entirely in the browser: no account, no backend, no cloud database. Phase 1
 establishes the foundation — architecture, design system, theme management,
 app layout and the Today dashboard shell. Phase 2 adds the daily dashboard and
 timeline, Phase 3 adds task management and natural-language input, and Phase 4
-adds deterministic intelligent scheduling, and Phase 5 adds adaptive
-scheduling through drag-and-drop, running-late adjustments and carryover.
+adds deterministic intelligent scheduling, Phase 5 adds adaptive
+scheduling through drag-and-drop, running-late adjustments and carryover, and
+Phase 6 adds smart reminders, browser/sound alerts and a Pomodoro focus timer.
 Feature modules (calendar, goals, health, money, family, books, journal,
 analytics) arrive in later phases and are shown as honest placeholders for now.
 
@@ -41,6 +42,19 @@ is recorded locally in **History**, where a previous schedule can be restored.
 
 See [docs/phase5-adaptive-scheduling.md](docs/phase5-adaptive-scheduling.md)
 for the data model, scheduling logic, screenshots and manual verification.
+
+## Reminders & focus (Phase 6)
+
+Tasks can have multiple reminders with preset or custom times. DayFlow shows
+in-app reminder cards and can optionally use browser notifications and
+locally generated sounds, with quiet hours and overdue/reschedule policies in
+Settings. A dedicated Focus page and dashboard widget provide Pomodoro and
+custom focus/break sessions, task-linked timers, distraction-free mode, and
+local focus history with SVG statistics. The timer uses a persisted target
+timestamp so it remains accurate across background tabs and refreshes.
+
+See [docs/phase6-reminders-focus.md](docs/phase6-reminders-focus.md) for the
+architecture, data model, limitations and manual verification.
 
 ## Run locally
 
@@ -75,6 +89,9 @@ Lucide icons. All persistence goes through `src/lib/storage.ts`
 - `src/components/today` — Today dashboard shell
 - `src/components/settings` — profile, appearance and reset controls
 - `src/components/scheduling` — Plan My Day, delay, carryover, reschedule and history
+- `src/components/focus` — shared timer provider, focus page, settings and history
+- `src/components/reminders` — reminder center, dashboard panel and task reminder fields
+- `src/lib/focus`, `src/lib/reminders` — timer math, sessions, stats, reminder scheduling and delivery
 - `src/lib/scheduling` — deterministic allocation, movement, delay, carryover and history
 - `src/config`, `src/types`, `src/hooks`, `src/lib` — navigation config,
   shared types, hooks and utilities (storage, dates, class names)

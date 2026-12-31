@@ -13,6 +13,7 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { storage, STORAGE_KEYS } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { SchedulingSettings } from "@/components/scheduling/scheduling-settings";
+import { NotificationSettings } from "@/components/settings/notification-settings";
 import { DEFAULT_PROFILE, type UserProfile } from "@/types/profile";
 import type { ThemeMode } from "@/types/theme";
 
@@ -135,6 +136,8 @@ export function SettingsPanel() {
       </div>
 
       <SchedulingSettings />
+
+      <NotificationSettings />
 
       <Card>
         <CardHeader>
