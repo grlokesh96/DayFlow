@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { SchedulingSettings } from "@/components/scheduling/scheduling-settings";
 import { NotificationSettings } from "@/components/settings/notification-settings";
 import { DEFAULT_PROFILE, type UserProfile } from "@/types/profile";
+import { clearAllHealthData, readHealthExport } from "@/lib/health/store";
 import type { ThemeMode } from "@/types/theme";
 
 const THEME_OPTIONS: { value: ThemeMode; label: string; description: string }[] = [
@@ -30,6 +31,7 @@ export function SettingsPanel() {
     DEFAULT_PROFILE,
   );
   // Draft edits stay local until "Save name" is pressed.
+  const [confirmHealthDeleteOpen, setConfirmHealthDeleteOpen] = useState(false);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
@@ -141,6 +143,17 @@ export function SettingsPanel() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Health data</CardTitle>
+          <CardDescription>Health records are stored only on this device. Export a backup or delete them here (also available on the Health page).</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button variant="secondary" size="sm" onClick={() => { const blob = new Blob([JSON.stringify(readHealthExport(), null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "dayflow-health-backup.json"; a.click(); URL.revokeObjectURL(url); }}>Export health backup</Button>
+          <Button variant="danger" size="sm" onClick={() => setConfirmHealthDeleteOpen(true)}>Delete all health data</Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>About this build</CardTitle>
           <CardDescription>
             DayFlow runs entirely in your browser. There is no account, no
@@ -172,6 +185,8 @@ export function SettingsPanel() {
           </Button>
         </CardContent>
       </Card>
+
+      <ConfirmDialog open={confirmHealthDeleteOpen} onClose={() => setConfirmHealthDeleteOpen(false)} onConfirm={() => { clearAllHealthData(); setConfirmHealthDeleteOpen(false); }} title="Delete all health data?" description="All activities, water, sleep, meals, measurements and journal entries on this device will be removed." confirmLabel="Delete health data" />
 
       <ConfirmDialog
         open={confirmResetOpen}

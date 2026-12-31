@@ -62,6 +62,7 @@ import { CalendarMonthView } from "./calendar-month-view";
 import { CalendarSearchDialog } from "./calendar-search-dialog";
 import { CalendarWeekView } from "./calendar-week-view";
 import { MonthlyPlanning } from "./monthly-planning";
+import { HealthCalendarPanel } from "@/components/health/health-calendar-panel";
 
 type EventFormState = {
   open: boolean;
@@ -530,6 +531,8 @@ export function CalendarPage() {
           onOpenTask={(task) => setTaskDetailsId(task.id)}
         />
       )}
+
+      <HealthCalendarPanel start={visibleDates[0] ?? selectedDate} end={visibleDates[visibleDates.length - 1] ?? selectedDate} />
 
       {view === "month" ? (
         <MonthlyPlanning month={month} tasks={tasks} events={events} todayKey={todayKey} />

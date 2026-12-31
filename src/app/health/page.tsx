@@ -1,5 +1,2 @@
-import { SectionPlaceholder } from "@/components/features/section-placeholder";
-
-export default function HealthPage() {
-  return <SectionPlaceholder itemId="health" />;
-}
+import { HealthPage } from "@/components/health/health-page";
+export default function HealthRoutePage(){ return <HealthPage />; }
