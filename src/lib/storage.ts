@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   theme: "dayflow:theme",
   sidebarCollapsed: "dayflow:sidebar-collapsed",
   profile: "dayflow:profile",
+  tasks: "dayflow:tasks",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
