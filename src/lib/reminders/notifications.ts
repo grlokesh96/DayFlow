@@ -65,9 +65,16 @@ export function showBrowserNotification(input: {
   }
 }
 export function openReminderTarget(input: {
-  kind?: "task" | "event" | "goal" | "habit" | "health" | "money" | "family";
+  kind?: "task" | "event" | "goal" | "habit" | "health" | "money" | "family" | "books";
   taskId: string;
 }): void {
+  if (input.kind === "books") {
+    if (typeof window === "undefined") return;
+    if (window.location.pathname === "/books") { window.focus(); return; }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.href = "/books?tab=sessions";
+    return;
+  }
   if (input.kind === "family") {
     if (typeof window === "undefined") return;
     if (window.location.pathname === "/family") { window.focus(); return; }

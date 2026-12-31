@@ -1,5 +1,2 @@
-import { SectionPlaceholder } from "@/components/features/section-placeholder";
-
-export default function BooksPage() {
-  return <SectionPlaceholder itemId="books" />;
-}
+import { BooksPage } from "@/components/books/books-page";
+export default function BooksRoutePage(){ return <BooksPage />; }
