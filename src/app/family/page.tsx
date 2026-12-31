@@ -1,5 +1,2 @@
-import { SectionPlaceholder } from "@/components/features/section-placeholder";
-
-export default function FamilyPage() {
-  return <SectionPlaceholder itemId="family" />;
-}
+import { FamilyPage } from "@/components/family/family-page";
+export default function FamilyRoutePage(){ return <FamilyPage />; }

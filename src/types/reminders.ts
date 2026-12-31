@@ -32,7 +32,7 @@ export interface ReminderMoment {
   /** Stable deduplication key for this task, reminder and scheduled time. */
   key: string;
   /** Source of the reminder. Defaults to "task". */
-  kind?: "task" | "event" | "goal" | "habit" | "health" | "money";
+  kind?: "task" | "event" | "goal" | "habit" | "health" | "money" | "family";
   taskId: string;
   taskTitle: string;
   reminderId: string;

@@ -316,6 +316,18 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
       typeof t.habitId === "string" && t.habitId.trim()
         ? t.habitId.slice(0, 128)
         : null;
+    const assigneeMemberId =
+      typeof t.assigneeMemberId === "string" && t.assigneeMemberId.trim()
+        ? t.assigneeMemberId.slice(0, 128)
+        : null;
+    const householdCategory =
+      typeof t.householdCategory === "string" && t.householdCategory.trim()
+        ? t.householdCategory.slice(0, 64)
+        : null;
+    const householdRecurrence =
+      t.householdRecurrence === "daily" || t.householdRecurrence === "weekly" || t.householdRecurrence === "monthly" || t.householdRecurrence === "yearly"
+        ? t.householdRecurrence
+        : null;
 
     const schedulingType =
       t.schedulingType === "fixed" || t.schedulingType === "flexible"
@@ -363,6 +375,9 @@ export function sanitizeTasks(raw: unknown): DayTask[] {
       deadlineTime,
       goalId,
       habitId,
+      assigneeMemberId,
+      householdCategory,
+      householdRecurrence,
       estimatedMinutes,
       schedulingType,
       preferredTime,
