@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { FocusTimerProvider } from "@/components/focus/focus-timer-provider";
 import { ThemeScript } from "@/components/theme/theme-script";
+import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -27,6 +28,13 @@ export const metadata: Metadata = {
   title: "DayFlow — Plan your day",
   description:
     "A premium offline personal planning dashboard. Plan your day. Organize your life. Find your flow.",
+  applicationName: "DayFlow",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "DayFlow",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
@@ -51,6 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeScript />
       </head>
       <body>
+        <ServiceWorkerRegister />
         <MotionConfig reducedMotion="user">
           <ThemeProvider>
             <FocusTimerProvider>
