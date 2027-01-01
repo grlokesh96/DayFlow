@@ -1,136 +1,143 @@
-# DayFlow
+<div align="center">
 
-Plan your day. Organize your life. Find your flow.
+<img src="src/app/icon.svg" alt="DayFlow logo" width="96" />
 
-DayFlow is a premium, offline-first personal planning dashboard. It runs
-entirely in the browser: no account, no backend, no cloud database. Phase 1
-establishes the foundation — architecture, design system, theme management,
-app layout and the Today dashboard shell. Phase 2 adds the daily dashboard and
-timeline, Phase 3 adds task management and natural-language input, and Phase 4
-adds deterministic intelligent scheduling, Phase 5 adds adaptive
-scheduling through drag-and-drop, running-late adjustments and carryover, and
-Phase 6 adds smart reminders, browser/sound alerts and a Pomodoro focus timer,
-Phase 7 adds calendar management, local iCalendar import/export and monthly
-planning, and Phase 8 adds goals management, milestones, habit tracking and
-personal progress analytics. Feature modules (calendar, goals, health, money, family, books, journal,
-analytics) arrive in later phases and are shown as honest placeholders for now.
+# 🌊 DayFlow
 
-## Plan My Day (Phase 4)
+### Plan your day. Organize your life. Find your flow.
 
-The Today dashboard can organize fixed commitments and flexible tasks into a
-realistic daily proposal. Fixed activities keep their exact times; flexible
-work is ranked by priority, deadline and duration, then placed into available
-gaps with breaks and buffers. The engine runs entirely in the browser with no
-AI or network dependency.
+A premium, **offline-first** personal planning dashboard that runs entirely in your browser —
+no account, no backend, no cloud. Your data never leaves your device.
 
-Click **Plan my day**, optionally enter activities one per line (for example,
-"Gym at 5 PM for 1 hour"), generate a proposal, and review it before applying.
-Unscheduled work is preserved with a clear reason and suggestion. Preferences
-for working hours, lunch, breaks, focus periods, deadlines and workload limits
-live in **Settings → Intelligent scheduling**.
+![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=for-the-badge&logo=typescript)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss)
+![PWA](https://img.shields.io/badge/PWA-installable-55684c?style=for-the-badge)
+![Lighthouse PWA](https://img.shields.io/badge/Lighthouse_PWA-1.0-success?style=for-the-badge)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue?style=for-the-badge)](LICENSE)
 
-See [docs/phase4-scheduling.md](docs/phase4-scheduling.md) for the engine
-architecture, allocation algorithm, examples, conflict behavior, and known
-limitations.
+[🚀 Quick start](#-quick-start) · [✨ Features](#-features) · [🖼️ Screenshots](#️-screenshots) · [📚 Deep dives](#-deep-dives)
 
-## Adaptive scheduling (Phase 5)
+![DayFlow dashboard](docs/screenshots/dashboard.png)
 
-Drag activities by their handles to reschedule with 15- or 30-minute snapping,
-valid/invalid destination previews, flexible-work reflow, and accessible
-keyboard/dialog alternatives. **I'm running late** proposes a delay-aware
-schedule around fixed commitments. Incomplete work can be carried to another
-day without losing metadata or creating duplicates. Every significant change
-is recorded locally in **History**, where a previous schedule can be restored.
+</div>
 
-See [docs/phase5-adaptive-scheduling.md](docs/phase5-adaptive-scheduling.md)
-for the data model, scheduling logic, screenshots and manual verification.
+---
 
-## Reminders & focus (Phase 6)
+## 🚀 Quick start
 
-Tasks can have multiple reminders with preset or custom times. DayFlow shows
-in-app reminder cards and can optionally use browser notifications and
-locally generated sounds, with quiet hours and overdue/reschedule policies in
-Settings. A dedicated Focus page and dashboard widget provide Pomodoro and
-custom focus/break sessions, task-linked timers, distraction-free mode, and
-local focus history with SVG statistics. The timer uses a persisted target
-timestamp so it remains accurate across background tabs and refreshes.
-
-See [docs/phase6-reminders-focus.md](docs/phase6-reminders-focus.md) for the
-architecture, data model, limitations and manual verification.
-
-## Calendar & monthly planning (Phase 7)
-
-The Calendar page offers day, week and month views for tasks and calendar
-events. Events have their own model, categories, colors, all-day/multi-day
-support and rule-based recurrence with single-occurrence editing. Fixed
-appointments are respected by the scheduling engine. Local `.ics` import and
-export support standard iCalendar files, and monthly planning adds goals and
-reviews shared with the Goals page.
-
-See [docs/phase7-calendar-management.md](docs/phase7-calendar-management.md)
-for the architecture, recurrence/import details, limitations and manual
-verification.
-
-## Goals & habits (Phase 8)
-
-The Goals page manages long-term and short-term goals with milestones, manual
-or milestone/task-driven progress, and links to existing tasks. Habits support
-boolean, numeric, duration and count tracking with daily, weekday,
-weekly-target, month-day and monthly-target schedules. Streaks respect each
-habit's frequency and skip rules, and a monthly heatmap makes history editable.
-Habit activities can be placed into free planner slots, and goal/habit
-reminders use the existing notification system. Monthly objectives from the
-Calendar can be promoted into full goals with one click.
-
-See [docs/phase8-goals-habits.md](docs/phase8-goals-habits.md) for the data
-model, streak rules, integration details, limitations and manual verification.
-
-## Run locally
-
-Requires Node.js 20+.
+Requires **Node.js 20+**.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000 — that's all you need. No environment variables, no database, no sign-up.
 
-## Scripts
+> 💡 **Tip:** in a production build (`npm run build && npm start`), DayFlow is an installable PWA
+> with an offline app shell — add it to your home screen or desktop from your browser.
 
-- `npm run dev` — start the development server
-- `npm run build` — production build
-- `npm start` — run the production build
-- `npm run lint` — lint with ESLint
+<details>
+<summary><b>📜 Available scripts</b> (click to expand)</summary>
 
-## Stack
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm start` | Run the production build |
+| `npm run lint` | Lint with ESLint |
+| `npm run test:e2e` | Browser & accessibility audits (Playwright) |
 
-Next.js (App Router), TypeScript (strict), Tailwind CSS v4, Framer Motion,
-Lucide icons. All persistence goes through `src/lib/storage.ts`
-(localStorage, namespaced `dayflow:` keys, SSR-safe).
+</details>
 
-## Structure
+---
 
-- `src/app` — routes (Today at `/`, one route per section, Settings)
+## ✨ Features
+
+| | Area | Highlights |
+| --- | --- | --- |
+| ☀️ | **Today dashboard** | Daily timeline, priorities, upcoming activity, progress rings — your whole day at a glance |
+| 🗓️ | **Plan My Day** | Deterministic scheduler: fixed commitments stay put, flexible work fills the gaps around breaks & buffers |
+| 🔀 | **Adaptive scheduling** | Drag-and-drop rescheduling with snapping and validity previews, “I'm running late” re-planning, carryover, and a restorable local History |
+| ✅ | **Tasks** | Natural-language quick add, priorities, deadlines, categories, goal links |
+| ⏰ | **Reminders & Focus** | Multi-time reminders with optional browser notifications & sounds, quiet hours, and a Pomodoro timer that stays accurate across tabs and refreshes |
+| 📅 | **Calendar** | Day / week / month views, recurring events, monthly planning, local `.ics` import & export |
+| 🎯 | **Goals & Habits** | Milestones, linked tasks, flexible habit schedules, streaks, and a monthly heatmap |
+| 💚 | **Life modules** | Health, Money, Family, Books, Journal, and Analytics — all local, all private |
+| 🎨 | **Design system** | Warm paper surfaces, deep-charcoal dark mode applied before first paint, Fraunces + DM Sans, reduced-motion support |
+| 📴 | **Offline PWA** | Installable app shell with offline fallback; previously visited pages keep working with no connection |
+
+```mermaid
+flowchart LR
+    A["☀️ Plan your day"] --> B["🗓️ Plan My Day<br/>scheduler"]
+    B --> C["📅 Calendar<br/>fixed commitments"]
+    A --> D["⏰ Reminders"]
+    A --> E["⏱️ Focus timer"]
+    E --> F["🎯 Goals & habits<br/>progress"]
+    A -.->|"100% on-device<br/>localStorage"| G[("🔒 Your device only")]
+```
+
+---
+
+## 🖼️ Screenshots
+
+<details>
+<summary><b>📅 Calendar, focus & goals</b> — click to expand the gallery</summary>
+
+<br/>
+
+| Calendar | Focus timer |
+| :---: | :---: |
+| ![Calendar month view](docs/screenshots/phase7-calendar-month.png) | ![Focus timer](docs/screenshots/phase6-focus-timer.png) |
+
+| Goals | Habits |
+| :---: | :---: |
+| ![Goals overview](docs/screenshots/phase8-goals-overview.png) | ![Habit tracker](docs/screenshots/phase8-habits-tracker.png) |
+
+More captures live in [`docs/screenshots/`](docs/screenshots/).
+
+</details>
+
+---
+
+## 🛠️ Stack & structure
+
+**Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS v4 · Framer Motion · Lucide icons.**
+All persistence goes through `src/lib/storage.ts` — localStorage with namespaced `dayflow:` keys, SSR-safe, and failure-tolerant.
+
+<details>
+<summary><b>🗂️ Repository map</b> — click to expand</summary>
+
+- `src/app` — routes (Today at `/`, one route per section, Settings) + design tokens in `globals.css`
 - `src/components/ui` — reusable primitives (button, card, dialog, menu…)
 - `src/components/layout` — sidebar, header, mobile navigation, search
-- `src/components/theme` — provider, pre-paint script, toggle
-- `src/components/today` — Today dashboard shell
-- `src/components/settings` — profile, appearance and reset controls
-- `src/components/scheduling` — Plan My Day, delay, carryover, reschedule and history
-- `src/components/focus` — shared timer provider, focus page, settings and history
-- `src/components/reminders` — reminder center, dashboard panel and task reminder fields
-- `src/lib/focus`, `src/lib/reminders` — timer math, sessions, stats, reminder scheduling and delivery
-- `src/components/calendar`, `src/lib/calendar` — calendar views, events, recurrence, ICS and monthly planning
-- `src/components/goals`, `src/components/habits`, `src/lib/goals`, `src/lib/habits` — goals, milestones, habits, streaks and analytics
-- `src/lib/scheduling` — deterministic allocation, movement, delay, carryover and history
-- `src/config`, `src/types`, `src/hooks`, `src/lib` — navigation config,
-  shared types, hooks and utilities (storage, dates, class names)
+- `src/components/today` · `src/components/tasks` · `src/components/scheduling` — dashboard, tasks, Plan My Day & history
+- `src/components/focus` · `src/components/reminders` — timer provider, focus page, reminder center
+- `src/components/calendar` · `src/components/goals` · `src/components/habits` — calendar, goals, habits & analytics
+- `src/components/health` · `money` · `family` · `books` · `journal` · `analytics` · `settings` — life modules
+- `src/components/theme` — theme provider, pre-paint script, toggle
+- `src/lib` — storage, scheduling engine, focus/reminder/calendar logic, PWA service worker registration
+- `public/` — web app manifest, service worker, offline fallback, icons
 
-## Design system
+</details>
 
-Warm paper surfaces in light mode, deep charcoal in dark mode, muted pastel
-accents (sage, dusty sky, butter, lilac, clay, rose) as CSS tokens in
-`src/app/globals.css`. Fraunces is the display serif; DM Sans carries the UI
-text. The theme preference persists on-device and is applied before first
-paint to avoid flashing.
+---
+
+## 📚 Deep dives
+
+- [Scheduling engine](docs/phase4-scheduling.md) — allocation algorithm, conflicts, limitations
+- [Adaptive scheduling](docs/phase5-adaptive-scheduling.md) — drag-and-drop model, delay, carryover, history
+- [Reminders & focus](docs/phase6-reminders-focus.md) — notifications, sounds, timer data model
+- [Calendar & monthly planning](docs/phase7-calendar-management.md) — recurrence, iCalendar import/export
+- [Goals & habits](docs/phase8-goals-habits.md) — streak rules, milestones, analytics
+
+---
+
+<div align="center">
+
+**DayFlow saves everything on this device. No account needed. 🔒**
+
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue?style=flat)](LICENSE)
+
+</div>
