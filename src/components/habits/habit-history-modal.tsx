@@ -160,7 +160,7 @@ export function HabitHistoryModal({
                   type="button"
                   onClick={() => setSelectedDate(cell.date)}
                   aria-label={`${cell.date}: ${cell.state}`}
-                  className={`flex aspect-square items-center justify-center rounded-md text-[11px] font-medium transition-transform hover:scale-105 ${
+                  className={`flex aspect-square items-center justify-center rounded-md text-[11px] font-medium transition-transform duration-150 ease-standard hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none ${
                     STATE_CLASSES[cell.state]
                   } ${selected ? "ring-2 ring-ring ring-offset-1" : ""}`}
                   title={`${cell.date} · ${cell.state}${cell.value ? ` · ${cell.value}` : ""}`}

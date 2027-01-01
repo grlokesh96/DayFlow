@@ -21,6 +21,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 import { useCalendarEvents } from "@/lib/calendar/events-store";
 import { useGoalsHabitsPreferences } from "@/hooks/use-goals-habits-preferences";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
@@ -46,10 +48,80 @@ import {
 } from "@/lib/habits/planner";
 import {
   addDaysToKey,
+  formatDateKey,
   formatDateKeyLong,
   formatTime,
+  parseDateKey,
 } from "@/lib/task-utils";
-import type { Habit } from "@/types/goals";
+import type { Habit, HabitEntry } from "@/types/goals";
+
+type RecentDayState = "completed" | "partial" | "skipped" | "missed" | "upcoming" | "not-scheduled";
+
+const RECENT_DAY_CLASSES: Record<RecentDayState, string> = {
+  completed: "border border-accent bg-accent text-accent-foreground",
+  partial: "border border-butter/40 bg-butter-soft text-butter",
+  skipped: "border border-border bg-surface-muted text-foreground-muted",
+  missed: "border border-danger/30 bg-danger-soft text-danger",
+  upcoming: "border border-border-strong bg-surface text-foreground-muted",
+  "not-scheduled": "border border-dashed border-border bg-transparent text-foreground-faint",
+};
+
+/**
+ * Last-7-days strip ending at the viewed date. States come straight from
+ * the existing `habitDayState`/`isHabitScheduledOn` rules (same missed-day
+ * rule as the history heatmap: scheduled, not completed/partial/skipped,
+ * and on/before the real today). Squares are decorative; the full per-day
+ * states are exposed as sr-only text.
+ */
+function RecentDaysStrip({
+  habit,
+  date,
+  entries,
+}: {
+  habit: Habit;
+  date: string;
+  entries: HabitEntry[];
+}) {
+  const realToday = formatDateKey(new Date());
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const day = addDaysToKey(date, index - 6);
+    const state = habitDayState(habit, day, entries);
+    let label: RecentDayState;
+    if (!state.scheduled) label = "not-scheduled";
+    else if (state.completed) label = "completed";
+    else if (state.skipped) label = "skipped";
+    else if (state.partial) label = "partial";
+    else if (day <= realToday) label = "missed";
+    else label = "upcoming";
+    return { day, label };
+  });
+  const weekday = (day: string) =>
+    new Intl.DateTimeFormat(undefined, { weekday: "narrow" }).format(parseDateKey(day));
+
+  return (
+    <div className="mt-2">
+      <div className="flex gap-1" aria-hidden>
+        {days.map(({ day, label }) => (
+          <span
+            key={day}
+            title={`${formatDateKeyLong(day)} · ${label}`}
+            className={cn(
+              "flex size-5 items-center justify-center rounded-[5px] text-[9px] font-semibold transition-colors duration-150 ease-standard",
+              RECENT_DAY_CLASSES[label],
+              day === date && "ring-1 ring-ring ring-offset-1 ring-offset-surface",
+            )}
+          >
+            {weekday(day)}
+          </span>
+        ))}
+      </div>
+      <p className="sr-only">
+        {habit.name}, last 7 days ending {formatDateKeyLong(date)}:{" "}
+        {days.map(({ day, label }) => `${formatDateKeyLong(day)} ${label}`).join("; ")}
+      </p>
+    </div>
+  );
+}
 import { HabitIcon } from "./habit-icon";
 
 function HabitRow({
@@ -123,7 +195,12 @@ function HabitRow({
   };
 
   return (
-    <li className="rounded-lg border border-border bg-surface px-4 py-3">
+    <li
+      className={cn(
+        "rounded-lg border bg-surface px-4 py-3 transition-colors duration-200 ease-standard",
+        state.completed ? "border-accent/40 bg-accent-soft/25" : "border-border",
+      )}
+    >
       <div className="flex flex-wrap items-start gap-3">
         <span
           className={`flex size-10 shrink-0 items-center justify-center rounded-xl border ${color.blockClass}`}
@@ -148,6 +225,7 @@ function HabitRow({
               ? ` · ${stats.currentStreak} ${stats.streakUnit} streak`
               : ""}
           </p>
+          <RecentDaysStrip habit={habit} date={date} entries={entries} />
         </div>
         <div className="flex items-center gap-1">
           <Button
@@ -176,6 +254,7 @@ function HabitRow({
           <Button
             variant={state.completed ? "secondary" : "primary"}
             size="sm"
+            aria-pressed={state.completed}
             onClick={() => {
               if (state.completed) {
                 clearHabitEntry(habit.id, date);
@@ -318,6 +397,14 @@ export function HabitTracker({
           <CardDescription>
             {formatDateKeyLong(date)} · {completed}/{scheduled.length} complete
           </CardDescription>
+          {scheduled.length > 0 ? (
+            <Progress
+              className="mt-3 w-56 max-w-full"
+              value={Math.round((completed / scheduled.length) * 100)}
+              label="Habits complete"
+              showValue
+            />
+          ) : null}
         </div>
         <div className="flex items-center gap-1">
           <Button
