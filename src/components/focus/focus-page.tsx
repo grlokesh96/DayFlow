@@ -1,7 +1,8 @@
 "use client";
 
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Maximize2, Play, Timer } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,22 +16,52 @@ import { Field, Input } from "@/components/ui/input";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Select } from "@/components/ui/select";
 import { useTasks } from "@/hooks/use-tasks";
-import { QUICK_FOCUS_OPTIONS } from "@/lib/focus";
+import { QUICK_FOCUS_OPTIONS, phaseAccent } from "@/lib/focus";
+import { fadeVariants, motionTransition, motionVariants } from "@/lib/motion";
 import { isOpenTask, sortTasks } from "@/lib/task-utils";
 import { FocusHistory } from "./focus-history";
 import { FocusSettings } from "./focus-settings";
 import { FocusTimerCard } from "./focus-timer-card";
 import { useFocusTimer } from "./focus-timer-provider";
 
+const TONE_SOFT_VAR: Record<string, string> = {
+  accent: "var(--accent-soft)",
+  sky: "var(--sky-soft)",
+  butter: "var(--butter-soft)",
+  lilac: "var(--lilac-soft)",
+};
+
 export function FocusPage() {
   const tasks = useTasks();
-  const { startFocus, preferences } = useFocusTimer();
+  const { startFocus, preferences, timer } = useFocusTimer();
+  const reduceMotion = useReducedMotion();
   const [taskId, setTaskId] = useState("");
   const [customMinutes, setCustomMinutes] = useState(50);
   const [customBreak, setCustomBreak] = useState(10);
   const [distractionFree, setDistractionFree] = useState(false);
 
   const openTasks = sortTasks(tasks.filter(isOpenTask));
+
+  // Distraction-free overlay lifecycle: Escape exits, background scroll is
+  // locked while open (restored on cleanup/unmount). Focus management is
+  // handled by autoFocus on the Exit control; the timer itself is untouched.
+  useEffect(() => {
+    if (!distractionFree) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDistractionFree(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [distractionFree]);
+
+  const ambientToneVar = TONE_SOFT_VAR[timer ? phaseAccent(timer.phase) : "accent"];
+  const ambientOpacity =
+    timer?.status === "running" ? 0.7 : timer?.status === "paused" ? 0.4 : 0.55;
 
   const start = (minutes: number, phase: "focus" | "custom-break" = "focus") => {
     startFocus({
@@ -187,17 +218,27 @@ export function FocusPage() {
       <FocusSettings />
       <FocusHistory />
 
+      <AnimatePresence>
       {distractionFree ? (
-        <div
+        <motion.div
           className="fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-background"
           role="dialog"
           aria-modal="true"
           aria-label="Distraction-free focus"
+          variants={motionVariants(reduceMotion, fadeVariants)}
+          initial="hidden"
+          animate="show"
+          exit="exit"
+          transition={motionTransition("normal", reduceMotion)}
         >
           {preferences.ambientBackground ? (
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,var(--accent-soft),transparent_60%),radial-gradient(ellipse_at_bottom,var(--lilac-soft),transparent_55%)] opacity-70"
+              className="pointer-events-none absolute inset-0 transition-opacity duration-300 ease-standard"
+              style={{
+                backgroundImage: `radial-gradient(ellipse at top, ${ambientToneVar}, transparent 60%), radial-gradient(ellipse at bottom, var(--lilac-soft), transparent 55%)`,
+                opacity: ambientOpacity,
+              }}
             />
           ) : null}
           <div className="relative flex items-center justify-between gap-4 px-5 py-4 sm:px-8">
@@ -205,7 +246,7 @@ export function FocusPage() {
               <Timer className="size-4 text-accent" aria-hidden />
               Distraction-free focus
             </p>
-            <Button variant="secondary" onClick={() => setDistractionFree(false)}>
+            <Button variant="secondary" autoFocus onClick={() => setDistractionFree(false)}>
               Exit focus mode
             </Button>
           </div>
@@ -216,11 +257,13 @@ export function FocusPage() {
                 {preferences.ambientBackground
                   ? "Ambient background on"
                   : "Minimal background"}
+                {" · Esc to exit"}
               </Badge>
             </div>
           </div>
-        </div>
+        </motion.div>
       ) : null}
+      </AnimatePresence>
     </div>
   );
 }
