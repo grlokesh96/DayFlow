@@ -1,13 +1,15 @@
 "use client";
 
-import { CalendarClock, Flag, Repeat } from "lucide-react";
+import { CalendarClock, Check, Flag, Repeat } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
   calendarColorMeta,
   occurrenceMinutesOnDate,
   occurrencesOnDate,
+  taskIsOverdue,
 } from "@/lib/calendar";
 import { calculateAvailability } from "@/lib/scheduling/availability";
 import type { SchedulingPreferences } from "@/types/scheduling";
@@ -108,6 +110,8 @@ export function CalendarDayView({
         startTime: task.startTime,
         endTime: task.endTime,
         kind: "task" as const,
+        task,
+        occurrence: null as CalendarOccurrence | null,
       })),
     ...occurrences
       .filter(
@@ -123,6 +127,8 @@ export function CalendarDayView({
         startTime: occurrence.startTime,
         endTime: occurrence.endTime,
         kind: "event" as const,
+        task: null as DayTask | null,
+        occurrence,
       })),
   ]
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
@@ -142,6 +148,14 @@ export function CalendarDayView({
           </p>
         </CardHeader>
         <CardContent>
+          {dayTasks.length === 0 && occurrences.length === 0 ? (
+            <EmptyState
+              icon={CalendarClock}
+              title="Nothing scheduled on this day"
+              description="This day is completely free. Switch to another date or add an activity from the panel above."
+            />
+          ) : (
+          <>
           {allDay.length > 0 ? (
             <div className="mb-3 flex flex-wrap gap-1.5">
               {allDay.map((occurrence) => {
@@ -231,20 +245,32 @@ export function CalendarDayView({
               {dayTasks.map((task) => {
                 const start = timeToMinutes(task.startTime);
                 const end = timeToMinutes(task.endTime);
+                const completed = task.status === "completed";
+                const overdue = !completed && taskIsOverdue(task, todayKey, nowMinutes);
+                const statusLabel = completed ? "completed" : overdue ? "overdue" : task.status === "in-progress" ? "in progress" : "upcoming";
                 return (
                   <button
                     key={task.id}
                     type="button"
                     onClick={() => onOpenTask(task)}
-                    className="absolute right-2 left-2 z-20 overflow-hidden rounded-lg border border-accent/40 bg-accent-soft/90 px-3 py-1.5 text-left shadow-paper"
+                    aria-label={`${task.title}, ${formatTime(start)} to ${formatTime(end)}, ${statusLabel}`}
+                    className={cn(
+                      "absolute right-2 left-2 z-20 overflow-hidden rounded-lg border px-3 py-1.5 text-left shadow-paper transition-shadow duration-150 ease-standard hover:shadow-lifted",
+                      completed && "border-border bg-surface-muted/70 opacity-75",
+                      overdue && "border-clay/50 bg-clay-soft/80",
+                      !completed && !overdue && "border-accent/40 bg-accent-soft/90",
+                    )}
                     style={{
                       top: ((start - START_HOUR * 60) / 60) * HOUR_PX + 2,
                       height: Math.max(26, ((end - start) / 60) * HOUR_PX - 4),
                     }}
                   >
-                    <span className="block truncate text-[13px] font-semibold text-foreground">{task.title}</span>
+                    <span className={cn("flex items-center gap-1.5 text-[13px] font-semibold text-foreground", completed && "text-foreground-muted line-through")}>
+                      {completed ? <Check className="size-3.5 shrink-0 text-accent" aria-hidden /> : null}
+                      <span className="truncate">{task.title}</span>
+                    </span>
                     <span className="block text-[11px] text-foreground-muted">
-                      {formatTime(start)}–{formatTime(end)} · Task
+                      {formatTime(start)}–{formatTime(end)} · {overdue ? <span className="font-medium text-clay">Overdue</span> : completed ? "Completed" : "Task"}
                     </span>
                   </button>
                 );
@@ -263,6 +289,8 @@ export function CalendarDayView({
               ) : null}
             </div>
           </div>
+          </>
+          )}
         </CardContent>
       </Card>
 
@@ -278,19 +306,32 @@ export function CalendarDayView({
             ) : (
               <ol className="flex flex-col gap-2">
                 {upcoming.map((item) => (
-                  <li key={`${item.kind}-${item.id}`} className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
-                    <span className="w-14 shrink-0 text-xs font-semibold text-foreground-muted">
-                      {formatTime(item.startTime)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-foreground">{item.title}</span>
-                      <span className="text-[11px] text-foreground-muted">
-                        {item.startTime}–{item.endTime}
+                  <li key={`${item.kind}-${item.id}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (item.task) onOpenTask(item.task);
+                        else if (item.occurrence) {
+                          const event = events.find((entry) => entry.id === item.occurrence?.eventId);
+                          if (event) onOpenEvent(event, item.occurrence);
+                        }
+                      }}
+                      aria-label={`Open ${item.title}, ${item.kind}, ${formatTime(item.startTime)} to ${formatTime(item.endTime)}`}
+                      className="flex min-h-9 w-full items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2 text-left transition-colors duration-150 ease-standard hover:bg-surface-hover"
+                    >
+                      <span className="w-14 shrink-0 text-xs font-semibold tabular-nums text-foreground-muted">
+                        {formatTime(item.startTime)}
                       </span>
-                    </span>
-                    <Badge tone={item.kind === "event" ? "sky" : "accent"}>
-                      {item.kind === "event" ? "Event" : "Task"}
-                    </Badge>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-foreground">{item.title}</span>
+                        <span className="text-[11px] tabular-nums text-foreground-muted">
+                          {item.startTime}–{item.endTime}
+                        </span>
+                      </span>
+                      <Badge tone={item.kind === "event" ? "sky" : "accent"}>
+                        {item.kind === "event" ? "Event" : "Task"}
+                      </Badge>
+                    </button>
                   </li>
                 ))}
               </ol>
@@ -311,10 +352,17 @@ export function CalendarDayView({
             ) : (
               <ul className="flex flex-col gap-2">
                 {deadlines.map((task) => (
-                  <li key={task.id} className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-                    <CalendarClock className="size-4 shrink-0 text-clay" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{task.title}</span>
-                    <Badge tone="clay">Due</Badge>
+                  <li key={task.id}>
+                    <button
+                      type="button"
+                      onClick={() => onOpenTask(task)}
+                      aria-label={`Open deadline task ${task.title}`}
+                      className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-left transition-colors duration-150 ease-standard hover:bg-surface-hover"
+                    >
+                      <CalendarClock className="size-4 shrink-0 text-clay" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{task.title}</span>
+                      <Badge tone="clay">Due</Badge>
+                    </button>
                   </li>
                 ))}
               </ul>

@@ -7,6 +7,7 @@ import {
   calendarColorMeta,
   expandEvents,
   occurrenceMinutesOnDate,
+  taskIsOverdue,
   weekDates,
 } from "@/lib/calendar";
 import { calculateAvailability } from "@/lib/scheduling/availability";
@@ -231,16 +232,25 @@ export function CalendarWeekView({
                   const end = timeToMinutes(task.endTime);
                   const top = ((start - START_HOUR * 60) / 60) * HOUR_PX;
                   const height = Math.max(18, ((end - start) / 60) * HOUR_PX);
+                  const completed = task.status === "completed";
+                  const overdue = !completed && taskIsOverdue(task, todayKey, nowMinutes);
+                  const statusLabel = completed ? "completed" : overdue ? "overdue" : "upcoming";
                   return (
                     <button
                       key={task.id}
                       type="button"
                       onClick={() => onOpenTask(task)}
-                      className="absolute right-1 left-0.5 z-20 overflow-hidden rounded border border-accent/40 bg-accent-soft/90 px-1.5 py-0.5 text-left"
+                      aria-label={`${task.title}, ${formatTime(start)} to ${formatTime(end)}, ${statusLabel}`}
+                      className={cn(
+                        "absolute right-1 left-0.5 z-20 overflow-hidden rounded border px-1.5 py-0.5 text-left",
+                        completed && "border-border bg-surface-muted/70 opacity-75",
+                        overdue && "border-clay/50 bg-clay-soft/80",
+                        !completed && !overdue && "border-accent/40 bg-accent-soft/90",
+                      )}
                       style={{ top: top + 1, height: height - 2 }}
-                      title={`${task.title} · ${formatTime(start)}–${formatTime(end)}`}
+                      title={`${task.title} · ${formatTime(start)}–${formatTime(end)} · ${statusLabel}`}
                     >
-                      <span className="block truncate text-[10px] font-semibold text-foreground">{task.title}</span>
+                      <span className={cn("block truncate text-[10px] font-semibold text-foreground", completed && "text-foreground-muted line-through")}>{task.title}</span>
                       {height > 30 ? (
                         <span className="block truncate text-[9px] text-foreground-muted">
                           {formatTime(start)}–{formatTime(end)}

@@ -10,8 +10,11 @@ import {
   Search,
   Upload,
 } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { RescheduleTaskModal } from "@/components/scheduling/reschedule-task-modal";
 import { TaskDetailsModal } from "@/components/today/task-details-modal";
+import { TaskFormModal, type TaskFormInitial } from "@/components/today/task-form-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -21,7 +24,15 @@ import { SectionHeader } from "@/components/ui/section-header";
 import { SuccessToast } from "@/components/ui/toast";
 import { useNow } from "@/hooks/use-now";
 import { useSchedulingPreferences } from "@/hooks/use-scheduling-preferences";
-import { useTasks } from "@/hooks/use-tasks";
+import {
+  addTask,
+  deleteTask,
+  setTaskStatus,
+  toggleTask,
+  updateTask,
+  useTasks,
+} from "@/hooks/use-tasks";
+import { motionTransition } from "@/lib/motion";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { STORAGE_KEYS } from "@/lib/storage";
 import {
@@ -43,6 +54,9 @@ import {
   addDaysToKey,
   formatDateKey,
   formatDateKeyLong,
+  isDeadlineOverdue,
+  isOpenTask,
+  timeToMinutes,
 } from "@/lib/task-utils";
 import type {
   CalendarEvent,
@@ -50,6 +64,7 @@ import type {
   CalendarUiState,
   CalendarView,
 } from "@/types/calendar";
+import type { DayTask, NewTaskInput } from "@/types/task";
 import { CalendarDayView } from "./calendar-day-view";
 import { CalendarEventDetails } from "./calendar-event-details";
 import { CalendarEventForm } from "./calendar-event-form";
@@ -59,6 +74,7 @@ import {
   IcsImportDialog,
 } from "./calendar-import-dialog";
 import { CalendarMonthView } from "./calendar-month-view";
+import { SelectedDayPanel } from "./selected-day-panel";
 import { CalendarSearchDialog } from "./calendar-search-dialog";
 import { CalendarWeekView } from "./calendar-week-view";
 import { MonthlyPlanning } from "./monthly-planning";
@@ -128,6 +144,14 @@ export function CalendarPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [showConflicts, setShowConflicts] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [taskFormState, setTaskFormState] = useState<{
+    open: boolean;
+    editing: DayTask | null;
+    initial: TaskFormInitial;
+  }>({ open: false, editing: null, initial: {} });
+  const [rescheduleTaskId, setRescheduleTaskId] = useState<string | null>(null);
+  const [taskToDelete, setTaskToDelete] = useState<DayTask | null>(null);
+  const reduceMotion = useReducedMotion();
 
   const updateUi = (patch: Partial<CalendarUiState>) => {
     setStoredUi((previous) => ({
@@ -163,6 +187,38 @@ export function CalendarPage() {
   const detailsTask = taskDetailsId
     ? (tasks.find((task) => task.id === taskDetailsId) ?? null)
     : null;
+
+  const nowMinutes = now ? now.getHours() * 60 + now.getMinutes() : null;
+  const detailsTaskOverdue = detailsTask
+    ? isOpenTask(detailsTask) &&
+      (isDeadlineOverdue(detailsTask, todayKey) ||
+        detailsTask.date < todayKey ||
+        (detailsTask.date === todayKey &&
+          nowMinutes !== null &&
+          timeToMinutes(detailsTask.endTime) <= nowMinutes))
+    : false;
+
+  const rescheduleTask = rescheduleTaskId
+    ? (tasks.find((task) => task.id === rescheduleTaskId) ?? null)
+    : null;
+
+  const handleTaskSave = (input: NewTaskInput) => {
+    if (taskFormState.editing) {
+      updateTask(taskFormState.editing.id, input);
+      setToast("Activity updated");
+    } else {
+      addTask(input);
+      setToast("Activity added");
+    }
+    setTaskFormState((previous) => ({ ...previous, open: false }));
+  };
+
+  const viewPeriodKey =
+    view === "month"
+      ? `month:${selectedDate.slice(0, 7)}`
+      : view === "week"
+        ? `week:${weekDates(selectedDate)[0]}`
+        : `day:${selectedDate}`;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -388,7 +444,7 @@ export function CalendarPage() {
                 type="button"
                 aria-pressed={view === id}
                 onClick={() => updateUi({ view: id })}
-                className={`h-8 rounded-full px-4 text-xs font-medium transition-colors ${
+                className={`h-9 rounded-full px-4 text-xs font-medium transition-colors duration-150 ease-standard ${
                   view === id
                     ? "bg-surface text-foreground shadow-paper"
                     : "text-foreground-muted hover:text-foreground"
@@ -499,6 +555,26 @@ export function CalendarPage() {
         </div>
       ) : null}
 
+      <SelectedDayPanel
+        dateKey={selectedDate}
+        todayKey={todayKey}
+        tasks={tasks}
+        events={events}
+        filters={filters}
+        onOpenTask={(task) => setTaskDetailsId(task.id)}
+        onOpenEvent={(event, occurrence) => setDetails({ event, occurrence })}
+        onAddTask={() =>
+          setTaskFormState({ open: true, editing: null, initial: { date: selectedDate } })
+        }
+        onAddEvent={openCreate}
+      />
+
+      <motion.div
+        key={viewPeriodKey}
+        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={motionTransition("fast", reduceMotion)}
+      >
       {view === "month" ? (
         <CalendarMonthView
           month={month}
@@ -535,6 +611,7 @@ export function CalendarPage() {
           onOpenTask={(task) => setTaskDetailsId(task.id)}
         />
       )}
+      </motion.div>
 
       <HealthCalendarPanel start={visibleDates[0] ?? selectedDate} end={visibleDates[visibleDates.length - 1] ?? selectedDate} />
 
@@ -582,11 +659,65 @@ export function CalendarPage() {
 
       <TaskDetailsModal
         task={detailsTask}
-        overdue={false}
+        overdue={detailsTaskOverdue}
         onClose={() => setTaskDetailsId(null)}
-        onEdit={() => setTaskDetailsId(null)}
-        onToggle={() => setTaskDetailsId(null)}
-        onDeleteRequest={() => setTaskDetailsId(null)}
+        onEdit={(task) => {
+          setTaskDetailsId(null);
+          setTaskFormState({ open: true, editing: task, initial: {} });
+        }}
+        onToggle={(task) => {
+          toggleTask(task.id);
+          setToast(task.status === "completed" ? "Activity reopened" : "Activity completed");
+        }}
+        onDeleteRequest={(task) => {
+          setTaskDetailsId(null);
+          setTaskToDelete(task);
+        }}
+        onStatusChange={(task, status) => {
+          setTaskStatus(task.id, status);
+          setToast("Status updated");
+        }}
+        onReschedule={(task) => {
+          setTaskDetailsId(null);
+          setRescheduleTaskId(task.id);
+        }}
+      />
+
+      <TaskFormModal
+        open={taskFormState.open}
+        onClose={() => setTaskFormState((previous) => ({ ...previous, open: false }))}
+        editingTask={taskFormState.editing}
+        initialValues={taskFormState.initial}
+        todayKey={todayKey}
+        onSave={handleTaskSave}
+      />
+
+      <RescheduleTaskModal
+        open={rescheduleTaskId !== null}
+        task={rescheduleTask}
+        tasks={tasks}
+        preferences={preferences}
+        calendarEvents={events}
+        onClose={() => setRescheduleTaskId(null)}
+        onApplied={(message) => setToast(message)}
+      />
+
+      <ConfirmDialog
+        open={taskToDelete !== null}
+        onClose={() => setTaskToDelete(null)}
+        onConfirm={() => {
+          if (!taskToDelete) return;
+          deleteTask(taskToDelete.id);
+          setToast("Activity deleted");
+          setTaskToDelete(null);
+        }}
+        title="Delete this activity?"
+        description={
+          taskToDelete
+            ? `“${taskToDelete.title}” on ${formatDateKeyLong(taskToDelete.date)} will be removed.`
+            : ""
+        }
+        confirmLabel="Delete"
       />
 
       <IcsImportDialog
