@@ -19,7 +19,6 @@ export function ReminderCenter() {
     <div
       className="pointer-events-none fixed right-4 bottom-24 z-[55] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 sm:bottom-6"
       aria-live="polite"
-      aria-label="Reminders"
     >
       <AnimatePresence initial={false}>
         {activeReminders.map((reminder) => (
