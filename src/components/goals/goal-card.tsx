@@ -10,6 +10,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { ProgressRing } from "@/components/ui/progress-ring";
+import { cn } from "@/lib/utils";
 import { calendarColorMeta } from "@/lib/calendar/config";
 import { GOAL_TYPE_LABELS, getGoalCategory } from "@/config/goals";
 import {
@@ -48,7 +50,7 @@ export function GoalCard({
   const overdue = isGoalOverdue(goal, new Date().toISOString().slice(0, 10));
 
   return (
-    <Card className="flex h-full flex-col transition duration-200 hover:-translate-y-0.5 hover:shadow-lifted">
+    <Card className="flex h-full flex-col transition-shadow duration-200 ease-standard hover:shadow-lifted">
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-2">
           <span
@@ -63,10 +65,26 @@ export function GoalCard({
             </Badge>
           </div>
         </div>
-        <CardTitle className="mt-2 line-clamp-2">{goal.title}</CardTitle>
-        <p className="text-xs text-foreground-muted">
-          {category.label} · {GOAL_TYPE_LABELS[goal.type]}
-        </p>
+        <div className="mt-2 flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <CardTitle className="line-clamp-2">{goal.title}</CardTitle>
+            <p className="mt-0.5 text-xs text-foreground-muted">
+              {category.label} · {GOAL_TYPE_LABELS[goal.type]}
+            </p>
+          </div>
+          <ProgressRing
+            value={progress.progress}
+            label={`${goal.title} progress`}
+            tone={overdue ? "clay" : "accent"}
+            size={58}
+            strokeWidth={7}
+            className="shrink-0"
+          >
+            <span className="text-sm leading-none font-semibold tabular-nums text-foreground">
+              {progress.progress}%
+            </span>
+          </ProgressRing>
+        </div>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
         {goal.description ? (
@@ -90,6 +108,33 @@ export function GoalCard({
             {progress.completedTasks}/{progress.totalTasks} tasks
           </span>
         </div>
+        {progress.totalMilestones > 0 ? (
+          <div>
+            <div className="flex gap-1" aria-hidden>
+              {[...goal.milestones]
+                .sort((a, b) => a.order - b.order)
+                .map((milestone) => (
+                  <span
+                    key={milestone.id}
+                    title={`${milestone.title} · ${milestone.status.replace("-", " ")}`}
+                    className={cn(
+                      "h-1.5 min-w-2 flex-1 rounded-full transition-colors duration-200 ease-standard",
+                      milestone.status === "completed" && "bg-accent",
+                      milestone.status === "in-progress" && "bg-butter",
+                      milestone.status === "not-started" && "bg-surface-muted",
+                    )}
+                  />
+                ))}
+            </div>
+            <p className="sr-only">
+              Milestones:{" "}
+              {[...goal.milestones]
+                .sort((a, b) => a.order - b.order)
+                .map((m) => `${m.title} (${m.status.replace("-", " ")})`)
+                .join(", ")}
+            </p>
+          </div>
+        ) : null}
         {deadline ? (
           <Badge tone={deadline.tone} className="self-start">
             <Flag className="size-3" aria-hidden />
