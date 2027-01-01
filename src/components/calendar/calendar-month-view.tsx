@@ -160,16 +160,27 @@ export function CalendarMonthView({
                   {pending > 0 ? <span className="text-[10px] text-foreground-muted">{pending} open</span> : null}
                 </div>
               ) : null}
-              {dayTasks.slice(0, 1).map((task) => (
-                <button
-                  key={task.id}
-                  type="button"
-                  onClick={() => onOpenTask(task)}
-                  className="mt-1 block w-full truncate rounded border border-border/70 bg-surface px-1.5 py-0.5 text-left text-[10px] text-foreground-muted hover:text-foreground"
-                >
-                  {task.title}
-                </button>
-              ))}
+              {dayTasks.slice(0, 1).map((task) => {
+                const completed = task.status === "completed";
+                const overdue = !completed && taskIsOverdue(task, todayKey, nowMinutes);
+                return (
+                  <button
+                    key={task.id}
+                    type="button"
+                    onClick={() => onOpenTask(task)}
+                    aria-label={`${task.title}, ${completed ? "completed" : overdue ? "overdue" : "upcoming"}`}
+                    title={`${task.title} · ${completed ? "Done" : overdue ? "Overdue" : "Open"}`}
+                    className={cn(
+                      "mt-1 block w-full truncate rounded border px-1.5 py-0.5 text-left text-[10px] hover:text-foreground",
+                      completed && "border-border/70 bg-surface-muted/60 text-foreground-muted line-through",
+                      overdue && "border-clay/40 bg-clay-soft/50 text-clay",
+                      !completed && !overdue && "border-border/70 bg-surface text-foreground-muted",
+                    )}
+                  >
+                    {task.title}
+                  </button>
+                );
+              })}
               <span className="sr-only">
                 {formatShortDate(dateKey)}: {occurrences.length} events, {dayTasks.length} tasks
               </span>
