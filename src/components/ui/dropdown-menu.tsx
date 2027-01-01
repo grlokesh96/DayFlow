@@ -84,10 +84,10 @@ export function DropdownMenu({
           >
             {items.map((item) => {
               const itemClassName = cn(
-                "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors",
+                "flex min-h-9 w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors duration-150 ease-standard focus-visible:bg-surface-hover focus-visible:outline-none",
                 item.danger
-                  ? "text-danger hover:bg-danger-soft"
-                  : "text-foreground hover:bg-surface-muted/70",
+                  ? "text-danger hover:bg-danger-soft focus-visible:bg-danger-soft"
+                  : "text-foreground hover:bg-surface-hover active:bg-surface-muted",
                 "[&_svg]:size-4 [&_svg]:shrink-0",
               );
               const content = (

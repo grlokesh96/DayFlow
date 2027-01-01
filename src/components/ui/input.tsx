@@ -6,10 +6,9 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     <input
       ref={ref}
       className={cn(
-        "h-10 w-full rounded-full border border-border bg-surface px-4 text-sm text-foreground shadow-paper transition-colors placeholder:text-foreground-muted/70",
-        "hover:border-border-strong focus:border-ring focus:outline-none",
-        "disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-foreground-muted",
-        "aria-[invalid=true]:border-danger",
+        "h-10 w-full rounded-lg border border-border bg-surface px-4 text-sm text-foreground shadow-paper transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-foreground-muted/70",
+        "hover:border-border-strong focus:border-ring focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-foreground-muted disabled:opacity-70",
+        "aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:ring-danger/30",
         className,
       )}
       {...props}

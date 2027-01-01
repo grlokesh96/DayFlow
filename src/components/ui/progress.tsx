@@ -30,7 +30,7 @@ export function Progress({
     <div className={cn("flex flex-col gap-1.5", className)}>
       <div className="flex items-baseline justify-between text-xs">
         <span className="font-medium text-foreground-muted">{label}</span>
-        {showValue ? <span className="text-foreground-muted">{Math.round(clamped)}%</span> : null}
+        {showValue ? <span className="font-medium tabular-nums text-foreground">{Math.round(clamped)}%</span> : null}
       </div>
       <div
         role="progressbar"
@@ -41,7 +41,7 @@ export function Progress({
         className="h-2 overflow-hidden rounded-full bg-surface-muted"
       >
         <div
-          className={cn("h-full rounded-full transition-[width] duration-500", barTone[tone])}
+          className={cn("h-full rounded-full transition-[width] duration-300 ease-standard", barTone[tone])}
           style={{ width: `${clamped}%` }}
         />
       </div>

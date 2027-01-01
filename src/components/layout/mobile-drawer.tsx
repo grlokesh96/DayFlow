@@ -47,7 +47,7 @@ export function MobileDrawer({
             animate={{ opacity: 1, x: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { x: -300 }}
             transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
-            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-surface shadow-lifted"
+            className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-border-subtle bg-surface shadow-lifted"
           >
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
               <Brand onNavigate={onClose} />

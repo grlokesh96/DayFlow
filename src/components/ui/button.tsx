@@ -13,11 +13,11 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     "bg-accent text-accent-foreground shadow-paper hover:brightness-105 active:brightness-95 disabled:bg-surface-muted disabled:text-foreground-muted disabled:shadow-none",
   secondary:
-    "bg-surface text-foreground border border-border shadow-paper hover:bg-surface-muted/60 disabled:text-foreground-muted disabled:shadow-none",
+    "bg-surface text-foreground border border-border shadow-paper hover:bg-surface-hover hover:border-border-strong active:bg-surface-muted disabled:text-foreground-muted disabled:shadow-none",
   ghost:
-    "text-foreground hover:bg-surface-muted/70 disabled:text-foreground-muted",
+    "text-foreground hover:bg-surface-hover active:bg-surface-muted disabled:text-foreground-muted",
   danger:
-    "bg-danger text-surface-raised hover:brightness-110 disabled:bg-surface-muted disabled:text-foreground-muted",
+    "bg-danger text-surface-raised shadow-paper hover:brightness-110 active:brightness-95 disabled:bg-surface-muted disabled:text-foreground-muted disabled:shadow-none",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -33,7 +33,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       ref={ref}
       type={type}
       className={cn(
-        "inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-medium transition-all duration-150",
+        "inline-flex select-none items-center justify-center whitespace-nowrap rounded-lg font-medium transition-[background-color,border-color,box-shadow,filter,color] duration-150 ease-standard aria-busy:opacity-70",
         "disabled:pointer-events-none disabled:opacity-60",
         "[&_svg]:size-4 [&_svg]:shrink-0",
         variantClasses[variant],

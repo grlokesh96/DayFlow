@@ -16,7 +16,7 @@ export function Sidebar({
     <aside
       aria-label="Sidebar"
       className={cn(
-        "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border bg-surface transition-[width] duration-200 lg:flex",
+        "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-border-subtle bg-surface transition-[width] duration-200 ease-standard lg:flex",
         collapsed ? "w-19" : "w-68",
       )}
     >
@@ -44,7 +44,7 @@ export function Sidebar({
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           className={cn(
-            "flex w-full items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium text-foreground-muted transition-colors hover:bg-surface-muted/60 hover:text-foreground",
+            "flex min-h-10 w-full items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-foreground-muted transition-colors duration-150 ease-standard hover:bg-surface-hover hover:text-foreground active:bg-surface-muted",
             collapsed && "justify-center px-0",
           )}
         >

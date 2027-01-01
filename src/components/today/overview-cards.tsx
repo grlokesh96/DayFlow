@@ -35,7 +35,7 @@ function StatRow({
     <li className="flex items-center gap-2 text-sm">
       <Icon className={cn("size-4 shrink-0", toneClass ?? "text-foreground-muted")} aria-hidden />
       <span className="flex-1 text-foreground-muted">{label}</span>
-      <span className="font-semibold text-foreground">{value}</span>
+      <span className="font-semibold tabular-nums text-foreground">{value}</span>
     </li>
   );
 }
@@ -52,7 +52,7 @@ function OverviewCard({
   children: ReactNode;
 }) {
   return (
-    <Card className="flex flex-col gap-4 p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lifted">
+    <Card className="flex flex-col gap-4 p-6 transition-shadow duration-200 ease-standard hover:shadow-lifted">
       <div className="flex items-center gap-2.5">
         <span className={cn("flex size-9 items-center justify-center rounded-full", iconClass)}>
           <Icon className="size-4.5" aria-hidden />
@@ -77,7 +77,7 @@ export function OverviewCards({ stats }: { stats: DayStats }) {
   return (
     <section aria-label="Day overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <OverviewCard icon={ListTodo} iconClass="bg-accent-soft text-accent" label="Today's tasks">
-        <p className="font-display text-[34px] leading-none font-semibold text-foreground">
+        <p className="font-display text-[34px] leading-none font-semibold tracking-tight tabular-nums text-foreground">
           {stats.total}
           <span className="ml-2 text-base font-normal text-foreground-muted">
             {stats.total === 1 ? "task" : "tasks"}
@@ -96,7 +96,7 @@ export function OverviewCards({ stats }: { stats: DayStats }) {
       </OverviewCard>
 
       <OverviewCard icon={Clock3} iconClass="bg-sky-soft text-sky" label="Scheduled time">
-        <p className="font-display text-[34px] leading-none font-semibold text-foreground">
+        <p className="font-display text-[34px] leading-none font-semibold tracking-tight tabular-nums text-foreground">
           {formatHours(stats.scheduledMinutes)}
         </p>
         <ul className="flex flex-col gap-2">
@@ -125,7 +125,7 @@ export function OverviewCards({ stats }: { stats: DayStats }) {
       </OverviewCard>
 
       <OverviewCard icon={Timer} iconClass="bg-butter-soft text-butter" label="Focus time">
-        <p className="font-display text-[34px] leading-none font-semibold text-foreground">
+        <p className="font-display text-[34px] leading-none font-semibold tracking-tight tabular-nums text-foreground">
           {formatDurationMinutes(stats.focusMinutes)}
         </p>
         <ul className="flex flex-col gap-2">
