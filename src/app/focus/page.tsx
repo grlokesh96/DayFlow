@@ -1,5 +1,10 @@
+import { PageEnter } from "@/components/ui/motion";
 import { FocusPage } from "@/components/focus/focus-page";
 
 export default function FocusRoute() {
-  return <FocusPage />;
+  return (
+    <PageEnter>
+      <FocusPage />
+    </PageEnter>
+  );
 }

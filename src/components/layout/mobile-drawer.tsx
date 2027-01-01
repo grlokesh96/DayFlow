@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { HardDrive, X } from "lucide-react";
 import { useEffect } from "react";
+import { drawerVariants, fadeVariants, motionTransition, motionVariants } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import { Brand } from "./brand";
 import { NavList } from "./nav-list";
@@ -38,15 +39,18 @@ export function MobileDrawer({
             aria-label="Close navigation"
             onClick={onClose}
             className="absolute inset-0 cursor-default bg-foreground/45"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            variants={fadeVariants}
+            initial="hidden"
+            animate="show"
+            exit="exit"
+            transition={motionTransition("fast", reduceMotion)}
           />
           <motion.div
-            initial={reduceMotion ? { opacity: 0 } : { x: -300 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { x: -300 }}
-            transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
+            variants={motionVariants(reduceMotion, drawerVariants)}
+            initial="hidden"
+            animate="show"
+            exit="exit"
+            transition={motionTransition("normal", reduceMotion)}
             className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col border-r border-border-subtle bg-surface shadow-lifted"
           >
             <div className="flex h-16 items-center justify-between border-b border-border px-4">

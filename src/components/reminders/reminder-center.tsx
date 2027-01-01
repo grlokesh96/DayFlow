@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Bell, Check, ExternalLink, X } from "lucide-react";
+import { motionTransition, motionVariants, popVariants } from "@/lib/motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useReminderEngine } from "@/hooks/use-reminder-engine";
@@ -25,10 +26,11 @@ export function ReminderCenter() {
           <motion.div
             key={reminder.key}
             layout
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-            transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            variants={motionVariants(reduceMotion, popVariants)}
+            initial="hidden"
+            animate="show"
+            exit="exit"
+            transition={motionTransition("normal", reduceMotion)}
             className="pointer-events-auto rounded-xl border border-border bg-surface-raised p-4 shadow-lifted"
             role="status"
           >

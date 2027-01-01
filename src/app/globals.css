@@ -51,10 +51,17 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Motion: one ease, 150ms micro / 200ms larger, no spring/bounce */
+  /* Motion (Phase 10; JS mirror in src/lib/motion.ts): one ease, */
+  /* 150ms micro / 200ms standard / 300ms slow / 450ms entrance, no spring/bounce */
   --ease-standard: cubic-bezier(0.25, 1, 0.5, 1);
   --duration-fast: 150ms;
   --duration-normal: 200ms;
+  --duration-slow: 300ms;
+  --duration-entrance: 450ms;
+  --distance-xs: 4px;
+  --distance-sm: 8px;
+  --distance-md: 12px;
+  --distance-lg: 16px;
 
   color-scheme: light;
 }

@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
+import { motionTransition } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "./theme-provider";
 
@@ -25,7 +26,7 @@ export function ThemeToggle() {
           initial={reduceMotion ? false : { y: 10, opacity: 0, rotate: 40 }}
           animate={{ y: 0, opacity: 1, rotate: 0 }}
           exit={reduceMotion ? { opacity: 0 } : { y: -10, opacity: 0, rotate: -40 }}
-          transition={{ duration: 0.18, ease: "easeOut" }}
+          transition={motionTransition("fast", reduceMotion)}
           className="flex"
         >
           {isDark ? <Sun aria-hidden /> : <Moon aria-hidden />}

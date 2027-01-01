@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { motionTransition, motionVariants, popVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export interface DropdownMenuItem {
@@ -73,10 +74,11 @@ export function DropdownMenu({
           <motion.ul
             role="menu"
             aria-label={label}
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.98 }}
-            transition={{ duration: reduceMotion ? 0 : 0.16, ease: "easeOut" }}
+            variants={motionVariants(reduceMotion, popVariants)}
+            initial="hidden"
+            animate="show"
+            exit="exit"
+            transition={motionTransition("fast", reduceMotion)}
             className={cn(
               "absolute top-full z-50 mt-2 min-w-52 origin-top overflow-hidden rounded-lg border border-border bg-surface p-1.5 shadow-lifted",
               align === "end" ? "right-0 origin-top-right" : "left-0 origin-top-left",

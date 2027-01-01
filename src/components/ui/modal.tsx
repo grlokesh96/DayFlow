@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { fadeVariants, modalPanelVariants, motionTransition, motionVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
@@ -66,10 +67,11 @@ export function Modal({
       {open ? (
         <motion.div
           className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.18 }}
+          variants={fadeVariants}
+          initial="hidden"
+          animate="show"
+          exit="exit"
+          transition={motionTransition("fast", reduceMotion)}
         >
           <button
             type="button"
@@ -83,10 +85,11 @@ export function Modal({
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={description ? descriptionId : undefined}
-            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
+            variants={motionVariants(reduceMotion, modalPanelVariants)}
+            initial="hidden"
+            animate="show"
+            exit="exit"
+            transition={motionTransition("normal", reduceMotion)}
             className={cn(
               "relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-xl border border-border bg-surface-raised shadow-lifted sm:rounded-xl",
               className,

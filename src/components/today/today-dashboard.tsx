@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
+import { motionTransition } from "@/lib/motion";
 import { useNow } from "@/hooks/use-now";
 import { useRouter } from "next/navigation";
 import { useFocusTimer } from "@/components/focus/focus-timer-provider";
@@ -369,7 +370,7 @@ export function TodayDashboard() {
         aria-labelledby="today-heading"
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.45, ease: "easeOut" }}
+        transition={motionTransition("entrance", reduceMotion)}
         className="paper-stack overflow-hidden rounded-xl border border-border bg-surface"
       >
         <div className="grid items-center gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto]">
