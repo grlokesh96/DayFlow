@@ -19,6 +19,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
+import { motionTransition } from "@/lib/motion";
 import { SectionHeader } from "@/components/ui/section-header";
 import { Select } from "@/components/ui/select";
 import { SuccessToast } from "@/components/ui/toast";
@@ -248,7 +249,7 @@ export function TasksPage() {
       <motion.div
         initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.4, ease: "easeOut" }}
+        transition={motionTransition("entrance", reduceMotion)}
         className="paper-stack rounded-xl border border-border bg-surface p-5 sm:p-6"
       >
         <NLTaskInput

@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, X } from "lucide-react";
 import { useEffect } from "react";
+import { motionTransition, motionVariants, toastVariants } from "@/lib/motion";
 
 /** Small transient confirmation message (bottom center, auto-dismiss). */
 export function SuccessToast({
@@ -25,10 +26,11 @@ export function SuccessToast({
       {message ? (
         <motion.div
           role="status"
-          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-          transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
+          variants={motionVariants(reduceMotion, toastVariants)}
+          initial="hidden"
+          animate="show"
+          exit="exit"
+          transition={motionTransition("normal", reduceMotion)}
           className="fixed inset-x-0 bottom-24 z-[70] flex justify-center px-4 lg:bottom-6"
         >
           <div className="flex max-w-md items-center gap-2.5 rounded-lg border border-border bg-surface-raised py-2.5 pr-2.5 pl-4 shadow-lifted">

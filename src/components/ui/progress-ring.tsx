@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
+import { motionTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { BadgeTone } from "./badge";
 
@@ -70,7 +71,7 @@ export function ProgressRing({
           strokeDasharray={circumference}
           initial={false}
           animate={{ strokeDashoffset: offset }}
-          transition={{ duration: reduceMotion ? 0 : 0.6, ease: "easeOut" }}
+          transition={motionTransition("progress", reduceMotion)}
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">{children}</div>

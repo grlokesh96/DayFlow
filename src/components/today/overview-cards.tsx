@@ -12,6 +12,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
+import { Stagger, StaggerItem } from "@/components/ui/motion";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { cn } from "@/lib/utils";
 import {
@@ -52,15 +53,17 @@ function OverviewCard({
   children: ReactNode;
 }) {
   return (
-    <Card className="flex flex-col gap-4 p-6 transition-shadow duration-200 ease-standard hover:shadow-lifted">
-      <div className="flex items-center gap-2.5">
-        <span className={cn("flex size-9 items-center justify-center rounded-full", iconClass)}>
-          <Icon className="size-4.5" aria-hidden />
-        </span>
-        <h3 className="text-sm font-semibold text-foreground">{label}</h3>
-      </div>
-      {children}
-    </Card>
+    <StaggerItem className="h-full">
+      <Card className="flex h-full flex-col gap-4 p-6 transition-shadow duration-200 ease-standard hover:shadow-lifted">
+        <div className="flex items-center gap-2.5">
+          <span className={cn("flex size-9 items-center justify-center rounded-full", iconClass)}>
+            <Icon className="size-4.5" aria-hidden />
+          </span>
+          <h3 className="text-sm font-semibold text-foreground">{label}</h3>
+        </div>
+        {children}
+      </Card>
+    </StaggerItem>
   );
 }
 
@@ -75,7 +78,8 @@ function achievementText(stats: DayStats): string {
 
 export function OverviewCards({ stats }: { stats: DayStats }) {
   return (
-    <section aria-label="Day overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Day overview">
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <OverviewCard icon={ListTodo} iconClass="bg-accent-soft text-accent" label="Today's tasks">
         <p className="font-display text-[34px] leading-none font-semibold tracking-tight tabular-nums text-foreground">
           {stats.total}
@@ -139,6 +143,7 @@ export function OverviewCards({ stats }: { stats: DayStats }) {
           </p>
         ) : null}
       </OverviewCard>
+      </Stagger>
     </section>
   );
 }

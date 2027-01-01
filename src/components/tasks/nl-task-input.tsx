@@ -91,7 +91,7 @@ export function NLTaskInput({
           >
             {voice.listening ? (
               <span className="relative flex size-4 items-center justify-center" aria-hidden>
-                <span className="absolute inline-flex size-3 animate-ping rounded-full bg-current opacity-60" />
+                <span className="absolute inline-flex size-3 animate-ping rounded-full bg-current opacity-60 motion-reduce:animate-none" />
                 <Square className="relative size-3 fill-current" />
               </span>
             ) : (

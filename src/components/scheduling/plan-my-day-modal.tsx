@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
+import { motionTransition } from "@/lib/motion";
 import { TONE_BLOCK_CLASSES, getCategory } from "@/config/tasks";
 import { useCategories } from "@/hooks/use-categories";
 import { useCalendarEvents } from "@/lib/calendar/events-store";
@@ -271,7 +272,7 @@ export function PlanMyDayModal({
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2 }}
+              transition={motionTransition("normal", reduceMotion)}
               className="flex flex-col gap-4 pb-3"
             >
               <div className="rounded-lg border border-border bg-surface-muted/40 px-4 py-3">
@@ -369,7 +370,7 @@ export function PlanMyDayModal({
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
-              transition={{ duration: reduceMotion ? 0 : 0.22 }}
+              transition={motionTransition("normal", reduceMotion)}
               className="flex flex-col gap-5 pb-3"
             >
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -507,7 +508,7 @@ export function PlanMyDayModal({
                         initial={reduceMotion ? false : { opacity: 0, x: -6 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{
-                          duration: reduceMotion ? 0 : 0.18,
+                          ...motionTransition("fast", reduceMotion),
                           delay: reduceMotion ? 0 : Math.min(index * 0.015, 0.18),
                         }}
                         className={cn(

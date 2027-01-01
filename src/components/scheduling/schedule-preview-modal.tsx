@@ -12,6 +12,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { motionTransition } from "@/lib/motion";
 import {
   formatDateKeyLong,
   formatDurationMinutes,
@@ -228,7 +229,7 @@ export function SchedulePreviewModal({
                   initial={reduceMotion ? false : { opacity: 0, x: -5 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{
-                    duration: reduceMotion ? 0 : 0.16,
+                    ...motionTransition("fast", reduceMotion),
                     delay: reduceMotion ? 0 : Math.min(index * 0.02, 0.15),
                   }}
                   className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-border bg-surface px-3 py-2 text-xs"

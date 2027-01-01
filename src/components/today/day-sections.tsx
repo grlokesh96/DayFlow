@@ -1,12 +1,12 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { DAY_SECTIONS, getCategory } from "@/config/tasks";
 import { useCategories } from "@/hooks/use-categories";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapse } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 import { formatTime, sectionIdForTask } from "@/lib/task-utils";
 import type { DaySectionId, DayTask } from "@/types/task";
@@ -21,7 +21,6 @@ export function DaySections({
   onToggle: (task: DayTask) => void;
   onOpen: (task: DayTask) => void;
 }) {
-  const reduceMotion = useReducedMotion();
   const [categories] = useCategories();
   const [collapsed, setCollapsed] = useState<Record<DaySectionId, boolean>>({
     morning: false,
@@ -67,16 +66,7 @@ export function DaySections({
                   />
                 </button>
 
-                <AnimatePresence initial={false}>
-                  {!isCollapsed ? (
-                    <motion.div
-                      id={`day-section-${section.id}`}
-                      initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                      animate={reduceMotion ? { opacity: 1 } : { height: "auto", opacity: 1 }}
-                      exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                      transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
-                      className="overflow-hidden"
-                    >
+                <Collapse open={!isCollapsed} id={`day-section-${section.id}`}>
                       {items.length === 0 ? (
                         <p className="pb-4 text-sm text-foreground-muted">
                           Nothing scheduled in the {section.label.toLowerCase()}.
@@ -135,9 +125,7 @@ export function DaySections({
                           })}
                         </ul>
                       )}
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
+                </Collapse>
               </div>
             );
           })}

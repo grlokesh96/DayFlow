@@ -1,3 +1,4 @@
+import { MotionConfig } from "framer-motion";
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 import type { ReactNode } from "react";
@@ -44,11 +45,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <ThemeScript />
       <body>
-        <ThemeProvider>
-          <FocusTimerProvider>
-            <AppShell>{children}</AppShell>
-          </FocusTimerProvider>
-        </ThemeProvider>
+        <MotionConfig reducedMotion="user">
+          <ThemeProvider>
+            <FocusTimerProvider>
+              <AppShell>{children}</AppShell>
+            </FocusTimerProvider>
+          </ThemeProvider>
+        </MotionConfig>
       </body>
     </html>
   );
