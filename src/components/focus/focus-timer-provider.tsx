@@ -17,6 +17,7 @@ import {
   computeFocusStats,
   createActiveTimer,
   elapsedMinutesFor,
+  formatCountdown,
   isFocusPhase,
   nextPhaseAfter,
   nextPhaseLabel,
@@ -194,6 +195,29 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     if (nowMs >= timer.targetAt) completePhase();
   }, [completePhase, nowMs, timer]);
 
+  // Background-tab affordance: mirror the countdown in the document title
+  // (derived from the same timestamp-based remainingMs — no extra timers,
+  // no effect on completion, which stays timestamp-driven above).
+  const originalTitleRef = useRef<string | null>(null);
+  const timerStatus = timer?.status;
+  useEffect(() => {
+    if (originalTitleRef.current === null) {
+      originalTitleRef.current = document.title;
+    }
+    document.title =
+      timerStatus === "running"
+        ? `${formatCountdown(remainingMs)} · ${phaseLabel} — DayFlow`
+        : originalTitleRef.current;
+  }, [phaseLabel, remainingMs, timerStatus]);
+  useEffect(
+    () => () => {
+      if (originalTitleRef.current !== null) {
+        document.title = originalTitleRef.current;
+      }
+    },
+    [],
+  );
+
   const startFocus = useCallback(
     (options: FocusStartOptions = {}) => {
       const now = Date.now();
@@ -291,21 +315,23 @@ export function FocusTimerProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     if (timer.status !== "idle") recordSession(timer, "skipped", now);
     const focusPhase = isFocusPhase(timer.phase);
-    const nextPhase = nextPhaseAfter(
+    const nextPhaseInfo = nextPhaseAfter(
       timer.phase,
       timer.cycleCompleted,
       preferences,
-    ).phase;
+    );
     const next = createActiveTimer(
       {
-        phase: nextPhase,
+        phase: nextPhaseInfo.phase,
         taskId: null,
         autoStart: focusPhase
           ? preferences.autoStartBreaks
           : preferences.autoStartFocus,
       },
       preferences,
-      timer.cycleCompleted,
+      // Match completePhase/createNext: a skipped focus still advances
+      // the cycle so long-break cadence stays correct.
+      nextPhaseInfo.cycleCompleted,
       now,
     );
     setStoredTimer(next);

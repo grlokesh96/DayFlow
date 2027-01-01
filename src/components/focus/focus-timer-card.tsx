@@ -55,6 +55,9 @@ export function FocusTimerCard({
   const paused = timer?.status === "paused";
   const idle = !timer || timer.status === "idle";
   const tone = timer ? phaseAccent(timer.phase) : "accent";
+  const plannedMs = timer ? timer.plannedMinutes * 60_000 : 0;
+  const elapsedMs = Math.max(0, plannedMs - remainingMs);
+  const stateLabel = running ? "running" : paused ? "paused" : "ready";
   const size = distractionFree ? 300 : compact ? 132 : 230;
   const stroke = distractionFree ? 10 : compact ? 8 : 10;
 
@@ -81,6 +84,11 @@ export function FocusTimerCard({
         ) : paused ? (
           <Badge tone="butter">Paused</Badge>
         ) : null}
+        {/* Announces phase/state changes only (not per-tick countdown). */}
+        <span role="status" className="sr-only">
+          {phaseLabel} session {stateLabel}
+          {task ? ` for ${task.title}` : ""}
+        </span>
       </div>
 
       <ProgressRing
@@ -109,6 +117,11 @@ export function FocusTimerCard({
           {!compact ? (
             <span className="mt-1 text-xs text-foreground-muted">
               {running ? "remaining" : paused ? "paused" : "ready"}
+            </span>
+          ) : null}
+          {!compact && timer ? (
+            <span className="mt-0.5 text-xs tabular-nums text-foreground-muted">
+              {formatCountdown(elapsedMs)} elapsed of {formatCountdown(plannedMs)}
             </span>
           ) : null}
         </div>
@@ -173,11 +186,11 @@ export function FocusTimerCard({
           </>
         ) : (
           <>
-            <Button variant="secondary" size="lg" onClick={skip}>
+            <Button variant="secondary" size="lg" onClick={skip} disabled={!timer}>
               <SkipForward aria-hidden />
               Skip
             </Button>
-            <Button variant="ghost" size="lg" onClick={endSession}>
+            <Button variant="ghost" size="lg" onClick={endSession} disabled={!timer}>
               <Square aria-hidden />
               End
             </Button>
