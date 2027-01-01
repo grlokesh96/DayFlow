@@ -84,7 +84,7 @@ import { DailyProgressCard } from "./daily-progress-card";
 import { DailyTimeline } from "./daily-timeline";
 import { DaySections } from "./day-sections";
 import { OverviewCards } from "./overview-cards";
-import { PaperSunrise } from "./paper-sunrise";
+import { ProgressOrb } from "./progress-orb";
 import { PrioritiesCard } from "./priorities-card";
 import { TaskDetailsModal } from "./task-details-modal";
 import { TaskFormModal } from "./task-form-modal";
@@ -466,7 +466,10 @@ export function TodayDashboard() {
               </span>
             </p>
           </div>
-          <PaperSunrise className="hidden w-64 shrink-0 md:block lg:w-72" />
+          <ProgressOrb
+            completionPercent={stats.completionPercent}
+            className="hidden w-64 shrink-0 md:block lg:w-72"
+          />
         </div>
       </motion.section>
 
