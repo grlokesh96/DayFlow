@@ -43,7 +43,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       suppressHydrationWarning
       className={`${dmSans.variable} ${fraunces.variable}`}
     >
-      <ThemeScript />
+      <head>
+        {/* Blocking inline script that applies the persisted theme before
+            first paint. Placed in the root <head> so Next.js can order it
+            as a document script (it must run synchronously before
+            hydration, so it intentionally has no async/defer). */}
+        <ThemeScript />
+      </head>
       <body>
         <MotionConfig reducedMotion="user">
           <ThemeProvider>
