@@ -39,7 +39,7 @@ export function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
   const greetingText = name ? `${greeting}, ${name.split(/\s+/)[0]}` : greeting;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background">
+    <header className="sticky top-0 z-30 border-b border-border-subtle bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-10">
         <Button
           variant="ghost"
@@ -72,11 +72,11 @@ export function AppHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
           type="button"
           onClick={() => setSearchOpen(true)}
           aria-label="Search pages"
-          className="flex h-10 items-center gap-2 rounded-full border border-border bg-surface pr-3 pl-3.5 text-sm text-foreground-muted shadow-paper transition-colors hover:border-border-strong sm:w-52 lg:w-64"
+          className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface pr-3 pl-3.5 text-sm text-foreground-muted shadow-paper transition-[border-color,box-shadow,background-color] duration-150 ease-standard hover:border-border-strong hover:bg-surface-raised focus-visible:ring-2 focus-visible:ring-ring/40 sm:w-52 lg:w-64"
         >
           <Search className="size-4 shrink-0" aria-hidden />
           <span className="hidden flex-1 text-left sm:block">Search pages</span>
-          <kbd className="hidden rounded border border-border bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-foreground-muted lg:block">
+          <kbd className="hidden rounded border border-border bg-surface-muted px-1.5 py-0.5 text-[10px] leading-4 font-semibold text-foreground-muted lg:block">
             Ctrl K
           </kbd>
         </button>

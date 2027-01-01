@@ -34,7 +34,7 @@ export function Brand({
       onClick={onNavigate}
       aria-label="DayFlow — Today"
       className={cn(
-        "flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-foreground transition-colors hover:bg-surface-muted/60",
+        "flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-foreground transition-colors duration-150 ease-standard hover:bg-surface-hover",
         collapsed && "justify-center px-0",
         className,
       )}

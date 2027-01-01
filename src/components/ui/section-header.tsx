@@ -15,7 +15,7 @@ export function SectionHeader({
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-3", className)}>
       <div className="min-w-0">
-        <h2 className="font-display text-xl leading-snug font-semibold text-foreground">
+        <h2 className="font-display text-xl leading-snug font-semibold tracking-tight text-balance text-foreground">
           {title}
         </h2>
         {description ? (

@@ -31,7 +31,7 @@ export function SuccessToast({
           transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
           className="fixed inset-x-0 bottom-24 z-[70] flex justify-center px-4 lg:bottom-6"
         >
-          <div className="flex items-center gap-2.5 rounded-full border border-border bg-surface py-2.5 pr-2.5 pl-4 shadow-lifted">
+          <div className="flex max-w-md items-center gap-2.5 rounded-lg border border-border bg-surface-raised py-2.5 pr-2.5 pl-4 shadow-lifted">
             <CheckCircle2 className="size-4.5 shrink-0 text-accent" aria-hidden />
             <p className="text-sm font-medium text-foreground">{message}</p>
             <button

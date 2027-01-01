@@ -380,7 +380,7 @@ export function TodayDashboard() {
             </p>
             <h1
               id="today-heading"
-              className="mt-2 font-display text-3xl leading-tight font-semibold text-foreground sm:text-4xl"
+              className="mt-2 font-display text-3xl leading-tight font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
             >
               {heading}
             </h1>

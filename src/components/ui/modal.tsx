@@ -88,13 +88,13 @@ export function Modal({
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
             className={cn(
-              "relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-xl border border-border bg-surface shadow-lifted sm:rounded-xl",
+              "relative flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-xl border border-border bg-surface-raised shadow-lifted sm:rounded-xl",
               className,
             )}
           >
             <div className="flex items-start justify-between gap-4 p-5 pb-3 sm:p-6 sm:pb-3">
               <div className="min-w-0">
-                <h2 id={titleId} className="font-display text-xl font-semibold text-foreground">
+                <h2 id={titleId} className="font-display text-xl leading-snug font-semibold tracking-tight text-foreground">
                   {title}
                 </h2>
                 {description ? (
@@ -118,7 +118,7 @@ export function Modal({
               <div className="overflow-y-auto px-5 pb-2 sm:px-6">{children}</div>
             ) : null}
             {footer ? (
-              <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 sm:px-6">
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle bg-surface-muted/40 px-5 py-4 sm:px-6">
                 {footer}
               </div>
             ) : null}

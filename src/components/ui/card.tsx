@@ -11,8 +11,8 @@ export function Card({
       className={cn(
         "rounded-xl border border-border",
         tone === "surface" && "bg-surface shadow-paper",
-        tone === "muted" && "bg-surface-muted/60",
-        tone === "flat" && "bg-surface",
+        tone === "muted" && "bg-surface-muted/60 shadow-none",
+        tone === "flat" && "bg-surface shadow-none",
         className,
       )}
       {...props}
@@ -33,7 +33,7 @@ export function CardTitle({
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("font-display text-lg leading-snug font-semibold text-foreground", className)}
+      className={cn("font-display text-lg leading-snug font-semibold tracking-tight text-foreground", className)}
       {...props}
     />
   );

@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-background text-foreground">
       <a
         href="#main-content"
-        className="sr-only z-[60] rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-[60] rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-foreground shadow-lifted focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         Skip to main content
       </a>
@@ -39,10 +39,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       >
         <AppHeader onOpenMenu={() => setMobileMenuOpen(true)} />
-        <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-10 lg:pt-8 lg:pb-12">
+        <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-8 lg:pb-12">
           {children}
         </main>
-        <footer className="hidden border-t border-border px-10 py-4 text-xs text-foreground-muted lg:block">
+        <footer className="hidden border-t border-border-subtle px-10 py-4 text-xs leading-relaxed text-foreground-muted lg:block">
           DayFlow saves everything on this device. Reminders and focus work offline.
         </footer>
       </div>

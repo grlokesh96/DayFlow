@@ -45,10 +45,10 @@ export function NavLink({
       aria-current={active ? "page" : undefined}
       aria-label={collapsed ? item.label : undefined}
       className={cn(
-        "group relative flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition-colors",
+        "group relative flex min-h-10 items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-[background-color,color,box-shadow] duration-150 ease-standard",
         active
-          ? cn(accent.activeBg, accent.activeText, "shadow-paper")
-          : "text-foreground-muted hover:bg-surface-muted/60 hover:text-foreground",
+          ? cn(accent.activeBg, accent.activeText, "font-semibold shadow-paper")
+          : "text-foreground-muted hover:bg-surface-hover hover:text-foreground active:bg-surface-muted",
         collapsed && "justify-center px-0",
       )}
     >

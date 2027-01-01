@@ -13,7 +13,7 @@ export function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface/95 shadow-[0_-1px_12px_rgb(38_35_30/0.06)] backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="grid grid-cols-5">
         {primary.map((item) => {
@@ -25,11 +25,13 @@ export function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium",
-                  active ? "text-accent" : "text-foreground-muted",
+                  "flex min-h-12 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] leading-tight font-medium transition-colors duration-150 ease-standard",
+                  active ? "text-accent" : "text-foreground-muted hover:text-foreground active:text-foreground",
                 )}
               >
-                <Icon className="size-5" aria-hidden />
+                <span className={cn("flex size-7 items-center justify-center rounded-full transition-colors", active && "bg-accent-soft")}>
+                  <Icon className="size-5" aria-hidden />
+                </span>
                 {item.label}
               </Link>
             </li>
@@ -40,9 +42,11 @@ export function MobileBottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
             type="button"
             onClick={onOpenMenu}
             aria-haspopup="dialog"
-            className="flex w-full flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-medium text-foreground-muted"
+            className="flex min-h-12 w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] leading-tight font-medium text-foreground-muted transition-colors duration-150 ease-standard hover:text-foreground active:text-foreground"
           >
-            <Menu className="size-5" aria-hidden />
+            <span className="flex size-7 items-center justify-center">
+              <Menu className="size-5" aria-hidden />
+            </span>
             More
           </button>
         </li>
